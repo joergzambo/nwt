@@ -151,6 +151,10 @@ main button,.jump,.atabs button,.pager>button{{font-family:"Bitter",Georgia,seri
     src = re.sub(r'<body([^>]*)>', lambda m: f'<body{m.group(1)}>\n' + header(depth, area['slug']) + crumbs, src, count=1)
     if topic['tool'] in ZOOM_TOOLS:
         src = src.replace('</body>', f'<script src="{r}assets/zoom.js"></script>\n</body>', 1)
+    # Bei Rückkehr aus dem bfcache (Zurück-/Vorwärts-Navigation) ein neues Zufallsbeispiel ziehen,
+    # da das Skript dann nicht neu läuft und sonst immer dasselbe Beispiel stünde.
+    if has_generator(topic['tool']):
+        src = src.replace('</body>', '<script>addEventListener("pageshow",function(e){if(e.persisted){var b=document.getElementById("gnew")||document.getElementById("gennew")||document.getElementById("ltnew");if(b)b.click();}});</script>\n</body>', 1)
     src = src.replace('</body>', footer(depth) + '</body>', 1)
     return src
 
