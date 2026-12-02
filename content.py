@@ -60,6 +60,8 @@ AREAS = [
           'text': 'Schichten, PDUs, Geräte und Protokolle per Drag-and-Drop zuordnen – plus Lückentext-Generator, Eselsbrücken und Kapselung.'},
          {'slug': 'verkabelung', 'title': 'Verkabelung und Medien', 'tool': 'verkabelung',
           'text': 'Twisted Pair vs. Glasfaser, Kabeltypen (straight-through, crossover, rollover) mit der Gerätegruppen-Regel, Auto-MDI-X, T568A/B und PoE – mit Quiz, Übungen und Zufallsgenerator.'},
+         {'slug': 'shelly-verkabeln', 'title': 'Shellys verkabeln (230 V)', 'tool': 'shelly-verkabeln',
+          'text': 'Elektrische Grundlagen (L/N/PE, Volt, Ampere, Watt mit Rechner) und interaktives Verdrahten von Shelly Plus 1PM und Shelly Pro 3 mit WAGO-Klemmen, Schukostecker und DS18B20-Add-on – mit Schaltplänen, Quiz und Übungen.'},
          {'slug': 'tcp-udp', 'title': 'TCP und UDP (Transportschicht)', 'tool': 'tcp-udp',
           'text': 'Ports und Sockets, der 3-Way-Handshake als Animation, TCP vs. UDP, TCP-Flags und die wichtigsten well-known Ports – mit Quiz, Übungen und Zufallsgenerator.'},
          {'slug': 'ip-header', 'title': 'Der IP-Header', 'tool': 'ip-header',

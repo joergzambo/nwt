@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shellys verkabeln (230 V)</title>
+<style>
+/*BASECSS*/
+.qh{font:600 16px var(--ui);margin:14px 0 4px}
+.right{border-color:var(--ok)!important;background:#e3f4e6!important}.wrong{border-color:var(--bad)!important;background:#fde3e3!important}
+.slist{list-style:none;padding:0;margin:6px 0}.slist li{margin:5px 0;padding:6px 10px;background:var(--soft);border-radius:4px;font-size:15px}
+.quiz .q .ex{display:none;margin-top:6px;font-size:15px;background:var(--soft);border-left:4px solid var(--accent);padding:6px 10px}.quiz .q .ex.open{display:block}
+.opts.col{flex-direction:column;align-items:flex-start}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:6px}
+.tbl th,.tbl td{border:1px solid #cfd8dc;padding:6px 9px;text-align:left}.tbl th{background:var(--soft);font:600 13.5px var(--ui)}
+.tbl code{font-family:var(--mono)}
+.scroll{overflow-x:auto}
+.warn{background:#fdecea;border:1.5px solid #c62828;border-radius:6px;padding:10px 14px;font-size:15px;margin:10px 0;color:#7f1d1d}
+.prompt{font-size:16px;background:var(--soft);border-left:4px solid var(--accent);padding:8px 12px;border-radius:4px;margin:4px 0 8px}
+.lead{font:600 13px var(--ui);margin:10px 0 2px;color:var(--mute)}
+/* Leiter-Farben */
+.wire{display:inline-flex;align-items:center;gap:7px;font:600 14px var(--ui);margin:3px 10px 3px 0}
+.dot{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
+.c-l{background:#795548}.c-n{background:#1565c0}.c-pe{background:repeating-linear-gradient(45deg,#43a047 0 5px,#fdd835 5px 10px)}
+.unit{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline;margin:6px 0}
+.unit b{font:700 17px var(--mono)}
+.calc{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0}
+.calc label{display:flex;flex-direction:column;gap:3px;font:600 13px var(--ui)}
+.calc input{padding:7px 9px;border:1.5px solid #90a4ae;border-radius:4px;font:600 14px var(--mono);width:120px}
+.cres{font:700 18px var(--mono);margin-top:6px}
+.cres small{font:600 13px var(--ui);color:var(--mute);display:block}
+/* Klemmen-Belegung */
+.dev{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:8px;background:#fff}
+.dev h3{font:400 20px var(--head);margin:0 0 2px}
+.dev .sub2{color:var(--mute);font-size:13.5px;margin:0 0 8px}
+.term{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;margin:6px 0}
+.term .tn{font:700 15px var(--mono);background:#1c2b33;color:#fff;border-radius:4px;text-align:center;padding:6px 0}
+.term select{padding:7px 9px;border:1.5px solid #90a4ae;border-radius:4px;font:inherit;font-size:14px;background:#fff;width:100%}
+.term select.right{border-color:var(--ok);background:#e3f4e6}.term select.wrong{border-color:var(--bad);background:#fde3e3}
+.wagoNote{background:#fff8e1;border:1px solid #ffe082;border-radius:4px;padding:8px 12px;font-size:14.5px;margin-top:8px}
+</style>
+</head>
+<body>
+<main class="vmain">
+<h1>Shellys verkabeln (230 V)</h1>
+<p class="sub">Shelly-Relais sitzen zwischen Netz und Verbraucher. Damit das sicher funktioniert, musst du die <b>drei Leiter</b> richtig anklemmen. Hier lernst du die elektrischen Grundlagen (L, N, PE, Volt, Ampere, Watt) und verdrahtest einen <b>Shelly Plus 1PM</b> und einen <b>Shelly Pro 3</b> – mit virtuellen WAGO-Klemmen.</p>
+<nav class="jumps" aria-label="Abschnitte"><a href="#grundlagen">Grundlagen</a><a href="#leiter">Die drei Leiter</a><a href="#rechner">Watt-Rechner</a><a href="#onepm">Shelly 1PM</a><a href="#addon">Add-on + DS18B20</a><a href="#pro3">Shelly Pro 3</a><a href="#quiz">Teste dich</a><a href="#uebungen">Übungen</a></nav>
+<div class="warn">⚠️ <b>230 V ist lebensgefährlich.</b> Echte Installationen immer <b>spannungsfrei</b> (Sicherung aus, Spannungsfreiheit prüfen) und in Österreich durch eine <b>befugte Elektrofachkraft</b>. Diese Seite ist eine Lern-Simulation, kein Ersatz für die Fachausbildung.</div>
+
+<h2 class="part" id="grundlagen">Elektrische Grundlagen</h2>
+<div class="card stack">
+<p>Strom fließt in einem geschlossenen Kreis. Eine anschauliche Analogie ist der <b>Wasserkreislauf</b>:</p>
+<div class="unit"><b>Spannung U</b><span>gemessen in <b>Volt (V)</b> – der „Druck", der die Ladung antreibt. Im Haushalt <b>230 V</b> zwischen Phase und Neutral. (Wasser: der Druck in der Leitung.)</span>
+<b>Strom I</b><span>gemessen in <b>Ampere (A)</b> – <b>wie viel</b> Ladung pro Sekunde fließt. (Wasser: die Durchflussmenge.)</span>
+<b>Leistung P</b><span>gemessen in <b>Watt (W)</b> – die umgesetzte Energie pro Zeit. Es gilt <b>P = U · I</b>. (Wasser: was tatsächlich an Arbeit herauskommt.)</span></div>
+<div class="note" style="background:var(--soft);border-left:4px solid var(--accent);border-radius:4px;padding:8px 12px;font-size:15px;margin-top:6px">Beispiel: Eine Lampe zieht bei 230 V einen Strom von 0,25 A → <b>P = 230 V · 0,25 A = 57,5 W</b>. Umgekehrt zieht ein 2300-W-Heizlüfter bei 230 V → I = P/U = <b>10 A</b>.</div>
+<p class="hint" style="color:var(--mute);font-size:14px;margin-top:6px">Der 1PM <b>misst</b> genau diese Werte (Power Measurement) und zeigt Leistung, Strom und Spannung in der App.</p>
+</div>
+
+<h2 class="part" id="leiter">Die drei Leiter</h2>
+<div class="card stack">
+<div>
+<span class="wire"><span class="dot c-l"></span>L – Phase (Außenleiter)</span>
+<span class="wire"><span class="dot c-n"></span>N – Neutralleiter (Nullleiter)</span>
+<span class="wire"><span class="dot c-pe"></span>PE – Schutzleiter (Schutzerde)</span>
+</div>
+<ul class="slist">
+<li><b>L (Phase)</b> – führt die Spannung, steht gegen N unter <b>230 V</b>. Farbe <b>braun</b> (oder schwarz/grau). Hier „kommt der Strom her".</li>
+<li><b>N (Neutralleiter)</b> – der <b>Rückweg</b> des Stroms zum Verteiler. Farbe <b>blau</b>. Im Normalbetrieb nahezu 0 V gegen Erde.</li>
+<li><b>PE (Schutzleiter)</b> – die <b>Sicherheit</b>: verbindet berührbare Metallteile mit Erde, damit im Fehlerfall die Sicherung auslöst. Farbe <b>grün-gelb</b>. Führt im Normalbetrieb <b>keinen</b> Strom.</li>
+</ul>
+<div class="note" style="background:#fff8e1;border:1px solid #ffe082;border-radius:4px;padding:8px 12px;font-size:14.5px"><b>Wichtig für Shelly:</b> Ein Shelly schaltet die <b>Phase (L)</b>. Der <b>PE</b> wird <b>nie an den Shelly</b> geklemmt – der Shelly hat gar keine PE-Klemme. PE und N werden per <b>WAGO-Klemme</b> am Shelly vorbei direkt zum Verbraucher geführt.</div>
+</div>
+
+<h2 class="part" id="rechner">Watt-Rechner (P = U · I)</h2>
+<div class="card stack">
+<div class="calc">
+ <label>Spannung U (V)<input id="cu" inputmode="decimal" value="230"></label>
+ <label>Strom I (A)<input id="ci" inputmode="decimal" value="0.25"></label>
+ <button class="btn" id="cgo" type="button">Leistung berechnen</button>
+</div>
+<div class="cres" id="cout"></div>
+<p class="hint" style="color:var(--mute);font-size:14px;margin-top:4px">Umstellen: Strom I = P / U · Spannung U = P / I. (Mit dem Widerstand R gilt außerdem das Ohmsche Gesetz U = R · I.)</p>
+</div>
+
+<h2 class="part" id="onepm">Shelly Plus 1PM verkabeln</h2>
+<div class="card stack">
+<p>Der 1PM sitzt z. B. hinter einem Schalter in der Wand und schaltet eine Lampe. Seine Klemmen: <b>L</b> und <b>N</b> (Versorgung), <b>O</b> (geschalteter Ausgang zur Last), <b>SW</b> (Schalter-Eingang). Ordne jeder Klemme die richtige Verbindung zu:</p>
+<div id="dev1pm"></div>
+<div class="wagoNote"><b>WAGO-Klemmen (am Shelly vorbei):</b> Der Netz-<b>N</b> wird auf einer WAGO auf <b>Shelly-N</b> und <b>Lampe-N</b> aufgeteilt. Der Netz-<b>PE</b> geht auf einer zweiten WAGO direkt zur <b>Lampe-PE</b> – der Shelly hat keine PE-Klemme. Der Schalter liegt zwischen <b>L</b> und <b>SW</b>.</div>
+<div id="sol1pm"></div>
+</div>
+
+<h2 class="part" id="addon">Add-on mit DS18B20-Temperatursensor</h2>
+<div class="card stack">
+<p>Das <b>Shelly Plus Add-on</b> steckt auf der Add-on-Schnittstelle des 1PM und liest Sensoren wie den <b>DS18B20</b> (digitaler 1-Wire-Temperaturfühler) aus. Der DS18B20 hat drei Anschlüsse, die galvanisch getrennt mit 3,3 V versorgt werden:</p>
+<div class="scroll"><table class="tbl">
+<tr><th>DS18B20-Pin</th><th>Add-on-Klemme</th><th>Bedeutung</th></tr>
+<tr><td><b>VDD</b> (rot)</td><td><code>VCC</code></td><td>Versorgung 3,3 V</td></tr>
+<tr><td><b>DQ</b> / Data (gelb)</td><td><code>DATA</code></td><td>1-Wire-Datenleitung</td></tr>
+<tr><td><b>GND</b> (schwarz)</td><td><code>GND</code></td><td>Masse</td></tr>
+</table></div>
+<div class="note" style="background:var(--soft);border-left:4px solid var(--accent);border-radius:4px;padding:8px 12px;font-size:14.5px;margin-top:6px">Der nötige Pull-Up für den 1-Wire-Bus ist im Add-on schon eingebaut – du brauchst keinen externen Widerstand. Es lassen sich bis zu <b>5 DS18B20</b> parallel auf denselben DATA-Bus klemmen.</div>
+<div class="warn" style="margin-top:8px">⚠️ An der Add-on-Schnittstelle liegt bei eingeschaltetem Shelly Spannung an – nur <b>spannungsfrei</b> stecken/klemmen.</div>
+</div>
+
+<h2 class="part" id="pro3">Shelly Pro 3 verkabeln</h2>
+<div class="card stack">
+<p>Der <b>Pro 3</b> ist ein Hutschienen-Gerät mit <b>drei unabhängigen, potentialfreien Relais</b> – es kann drei getrennte Stromkreise (auch drei Phasen) schalten. Klemmen: <b>L/N</b> (Geräteversorgung), je Kanal <b>I</b> (Phase hinein), <b>O</b> (geschaltet zur Last) und <b>S</b> (Schalter). Verdrahte die Versorgung und Kanal 1:</p>
+<div id="devpro3"></div>
+<div class="wagoNote">Die <b>potentialfreien</b> Relais verbinden intern nur <b>I → O</b> (wie ein Schaltkontakt). Du speist also auf <b>I1</b> eine Phase ein; bei geschlossenem Relais kommt sie an <b>O1</b> zur Last 1 heraus. <b>N</b> und <b>PE</b> der Lasten laufen über Schiene/WAGO, nicht durch den Shelly. Kanäle 2 und 3 werden genauso verdrahtet (I2/O2/S2, I3/O3/S3).</div>
+<div id="solpro3"></div>
+</div>
+
+<h2 class="part" id="quiz">Teste dich</h2>
+<div class="card quiz" id="qz"></div>
+
+<h2 class="part" id="uebungen">Übungen</h2>
+<div class="pager"><button class="btn ghost" id="pprev" type="button">‹ Zurück</button><div class="pinfo"><b id="pnum"></b><span id="ppart"></span></div><button class="btn" id="pnext" type="button">Weiter ›</button><div class="toc" id="ptoc"></div></div>
+<div id="tasks"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i);};
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ===== Watt-Rechner ===== */
+function calc(){var u=parseFloat(($('cu').value||'').replace(',','.')),i=parseFloat(($('ci').value||'').replace(',','.'));
+ if(!(u>=0)||!(i>=0)){$('cout').textContent='Bitte gültige Zahlen eingeben.';return;}
+ var p=u*i;$('cout').innerHTML='P = '+(Math.round(p*100)/100)+' W<small>'+u+' V · '+i+' A = '+(Math.round(p*100)/100)+' Watt</small>';}
+$('cgo').onclick=calc;['cu','ci'].forEach(function(id){$(id).addEventListener('keydown',function(e){if(e.key==='Enter')calc();});});calc();
+
+/* ===== Klemmen-Belegung (wiederverwendbar) ===== */
+function buildDevice(host,cfg){
+ var html='<div class="dev"><h3>'+esc(cfg.name)+'</h3><p class="sub2">'+esc(cfg.sub)+'</p>';
+ cfg.terms.forEach(function(t){
+  html+='<div class="term"><span class="tn">'+esc(t.id)+'</span><select data-t="'+t.id+'"><option value="">– wählen –</option>'+cfg.opts.map(function(o){return'<option value="'+o[0]+'">'+esc(o[1])+'</option>';}).join('')+'</select></div>';
+ });
+ html+='<div class="acts" style="margin-top:8px"><button class="btn" type="button" data-act="chk">Verdrahtung prüfen</button><button class="btn ghost" type="button" data-act="sol">Lösung zeigen</button><span class="fb" aria-live="polite"></span></div></div>';
+ host.innerHTML=html;
+ host.querySelector('[data-act="chk"]').onclick=function(){
+  var ok=0,tot=cfg.terms.length,empty=false;
+  cfg.terms.forEach(function(t){var sel=host.querySelector('select[data-t="'+t.id+'"]');sel.classList.remove('right','wrong');if(!sel.value){empty=true;return;}if(sel.value===t.correct){sel.classList.add('right');ok++;}else sel.classList.add('wrong');});
+  var fb=host.querySelector('.fb');if(empty&&ok<tot){fb.className='fb';fb.textContent='Bitte alle Klemmen belegen.';}
+  fb.className='fb '+(ok===tot?'good':'bad');fb.textContent=ok+' von '+tot+' Klemmen richtig'+(ok===tot?' ✓':'.');
+ };
+ host.querySelector('[data-act="sol"]').onclick=function(){
+  cfg.terms.forEach(function(t){var sel=host.querySelector('select[data-t="'+t.id+'"]');sel.value=t.correct;sel.classList.remove('wrong');sel.classList.add('right');});
+  host.querySelector('.fb').textContent='Lösung eingetragen.';host.querySelector('.fb').className='fb good';
+ };
+}
+var OPTS_1PM=[['LN','Phase L (braun) vom Netz'],['NN','Neutral N (blau) vom Netz'],['LAMP','zur Lampe (geschaltete Phase)'],['SW','vom Taster / Schalter'],['PE','Schutzleiter PE (grün-gelb)'],['FREI','frei lassen']];
+buildDevice($('dev1pm'),{name:'Shelly Plus 1PM',sub:'schaltet eine Lampe, mit Taster',opts:OPTS_1PM,terms:[
+ {id:'L',correct:'LN'},{id:'N',correct:'NN'},{id:'O',correct:'LAMP'},{id:'SW',correct:'SW'}]});
+var OPTS_PRO3=[['L','Phase L (braun) – Geräteversorgung / Einspeisung'],['N','Neutral N (blau) – Geräteversorgung'],['LOAD1','zur Last 1 (geschaltete Phase)'],['SW1','vom Schalter 1'],['PE','Schutzleiter PE (grün-gelb)'],['FREI','frei lassen']];
+buildDevice($('devpro3'),{name:'Shelly Pro 3 – Versorgung + Kanal 1',sub:'Hutschiene, potentialfreie Relais',opts:OPTS_PRO3,terms:[
+ {id:'L',correct:'L'},{id:'N',correct:'N'},{id:'I1',correct:'L'},{id:'O1',correct:'LOAD1'},{id:'S1',correct:'SW1'}]});
+
+/* ===== Verdrahtungs-Schaltpläne (echte Grafiken) ===== */
+var BR='#795548',BLU='#1565c0',GG='#43a047',SWc='#e65100',INK='#1c2b33',F='font-family="Open Sans,Arial"';
+function wire(pts,col,w,dash){return '<polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="'+(w||2.6)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+' stroke-linejoin="round"/>';}
+function wago(x,y,label){return '<rect x="'+x+'" y="'+y+'" width="56" height="20" rx="4" fill="#fff8e1" stroke="#e6a700" stroke-width="1.6"/><text x="'+(x+28)+'" y="'+(y+14)+'" text-anchor="middle" '+F+' font-size="10.5" font-weight="700" fill="#8a6d00">'+label+'</text>';}
+function dot(x,y,c){return '<circle cx="'+x+'" cy="'+y+'" r="5.5" fill="'+c+'" stroke="#0003"/>';}
+/* --- Shelly 1PM --- */
+(function(){var W=660,H=330,s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Verdrahtung Shelly Plus 1PM"><rect width="'+W+'" height="'+H+'" fill="#fbfcfd"/>';
+ // Netz
+ s+='<rect x="14" y="40" width="92" height="170" rx="8" fill="#fff" stroke="'+INK+'" stroke-width="2"/><text x="60" y="32" text-anchor="middle" '+F+' font-size="13" font-weight="700" fill="'+INK+'">Netz / Schuko</text>';
+ s+=dot(106,70,BR)+'<text x="52" y="74" text-anchor="end" '+F+' font-size="12" font-weight="700" fill="'+BR+'">L</text>';
+ s+=dot(106,130,BLU)+'<text x="52" y="134" text-anchor="end" '+F+' font-size="12" font-weight="700" fill="'+BLU+'">N</text>';
+ s+=dot(106,185,GG)+'<text x="52" y="189" text-anchor="end" '+F+' font-size="12" font-weight="700" fill="'+GG+'">PE</text>';
+ // Shelly-Box
+ s+='<rect x="300" y="60" width="120" height="150" rx="8" fill="#fff" stroke="'+INK+'" stroke-width="2"/><text x="360" y="50" text-anchor="middle" '+F+' font-size="13" font-weight="700" fill="'+INK+'">Shelly 1PM</text>';
+ function tb(x,y,t){return '<rect x="'+(x-16)+'" y="'+(y-10)+'" width="32" height="20" rx="3" fill="#eef1f4" stroke="'+INK+'" stroke-width="1.3"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" '+F+' font-size="11" font-weight="700" fill="'+INK+'">'+t+'</text>';}
+ s+=tb(300,95,'L')+tb(300,135,'N')+tb(300,185,'SW')+tb(420,110,'O');
+ // Lampe
+ s+='<circle cx="560" cy="110" r="30" fill="#fffde7" stroke="'+INK+'" stroke-width="2"/><path d="M548 110 L572 110 M551 103 L569 117 M551 117 L569 103" stroke="#e6a700" stroke-width="2"/><text x="560" y="162" text-anchor="middle" '+F+' font-size="13" font-weight="700" fill="'+INK+'">Lampe</text>';
+ // Taster
+ s+='<rect x="196" y="236" width="60" height="26" rx="5" fill="#fff" stroke="'+INK+'" stroke-width="1.6"/><text x="226" y="253" text-anchor="middle" '+F+' font-size="11.5" font-weight="700" fill="'+INK+'">Taster</text>';
+ // WAGOs
+ s+=wago(120,250,'WAGO N')+wago(120,292,'WAGO PE');
+ // Wires
+ // L: Netz-L -> Shelly L
+ s+=wire('106,70 284,70 284,95 300,95',BR);
+ // L-Abzweig -> Taster -> SW
+ s+=wire('180,70 180,249 196,249',BR)+wire('256,249 284,249 284,185 300,185',BR);
+ // N: Netz-N -> WAGO N -> Shelly N und Lampe N
+ s+=wire('106,130 148,130 148,250',BLU)+wire('148,270 148,135 284,135 300,135',BLU)+wire('176,260 540,260 540,140 560,140',BLU)+'<text x="520" y="134" text-anchor="end" '+F+' font-size="10.5" fill="'+BLU+'">N</text>';
+ // PE: Netz-PE -> WAGO PE -> Lampe PE
+ s+=wire('106,185 148,185 148,292',GG)+wire('176,302 580,302 580,140',GG)+wire('580,140 575,140',GG)+'<text x="596" y="200" '+F+' font-size="10.5" fill="'+GG+'">PE → Lampe</text>';
+ // O: Shelly O -> Lampe L (geschaltete Phase)
+ s+=wire('436,110 530,110',SWc,3)+'<text x="470" y="102" text-anchor="middle" '+F+' font-size="10.5" font-weight="700" fill="'+SWc+'">geschaltet</text>';
+ s+='<text x="330" y="300" '+F+' font-size="11.5" fill="#546e7a">PE wird NICHT an den Shelly geklemmt – per WAGO direkt zur Lampe.</text>';
+ $('sol1pm').innerHTML=s+'</svg>';})();
+/* --- Shelly Pro 3 (Versorgung + Kanal 1) --- */
+(function(){var W=660,H=260,s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Verdrahtung Shelly Pro 3 Kanal 1"><rect width="'+W+'" height="'+H+'" fill="#fbfcfd"/>';
+ // Verteiler links
+ s+='<rect x="14" y="40" width="80" height="150" rx="8" fill="#fff" stroke="'+INK+'" stroke-width="2"/><text x="54" y="32" text-anchor="middle" '+F+' font-size="13" font-weight="700" fill="'+INK+'">Verteiler</text>';
+ s+=dot(94,70,BR)+'<text x="44" y="74" text-anchor="end" '+F+' font-size="12" font-weight="700" fill="'+BR+'">L</text>';
+ s+=dot(94,120,BLU)+'<text x="44" y="124" text-anchor="end" '+F+' font-size="12" font-weight="700" fill="'+BLU+'">N</text>';
+ s+=dot(94,165,GG)+'<text x="44" y="169" text-anchor="end" '+F+' font-size="12" font-weight="700" fill="'+GG+'">PE</text>';
+ // Pro3
+ s+='<rect x="280" y="40" width="130" height="160" rx="8" fill="#fff" stroke="'+INK+'" stroke-width="2"/><text x="345" y="32" text-anchor="middle" '+F+' font-size="13" font-weight="700" fill="'+INK+'">Shelly Pro 3</text>';
+ function tb(x,y,t){return '<rect x="'+(x-16)+'" y="'+(y-10)+'" width="34" height="20" rx="3" fill="#eef1f4" stroke="'+INK+'" stroke-width="1.3"/><text x="'+(x+1)+'" y="'+(y+4)+'" text-anchor="middle" '+F+' font-size="10.5" font-weight="700" fill="'+INK+'">'+t+'</text>';}
+ s+=tb(280,70,'L')+tb(280,105,'N')+tb(280,150,'I1')+tb(410,90,'O1')+tb(280,185,'S1');
+ // Last
+ s+='<rect x="520" y="70" width="110" height="46" rx="8" fill="#fffde7" stroke="'+INK+'" stroke-width="2"/><text x="575" y="98" text-anchor="middle" '+F+' font-size="13" font-weight="700" fill="'+INK+'">Last 1</text>';
+ // Taster
+ s+='<rect x="470" y="170" width="60" height="26" rx="5" fill="#fff" stroke="'+INK+'" stroke-width="1.6"/><text x="500" y="187" text-anchor="middle" '+F+' font-size="11.5" font-weight="700" fill="'+INK+'">Taster</text>';
+ // Wires
+ // L -> Geräte-L und -> I1 (Einspeisung)
+ s+=wire('94,70 264,70',BR);
+ s+=wire('150,70 150,150 264,150',BR)+'<text x="158" y="145" '+F+' font-size="10" fill="'+BR+'">Einspeisung</text>';
+ // N -> Geräte-N und -> Last-N
+ s+=wire('94,120 220,120 220,105 264,105',BLU);
+ s+=wire('220,120 220,230 560,230 560,116',BLU)+'<text x="565" y="128" '+F+' font-size="10" fill="'+BLU+'">N</text>';
+ // PE -> Last
+ s+=wire('94,165 200,165 200,245 600,245 600,116',GG)+'<text x="605" y="110" '+F+' font-size="10" fill="'+GG+'">PE</text>';
+ // O1 -> Last (geschaltet)
+ s+=wire('426,90 520,90',SWc,3)+'<text x="473" y="82" text-anchor="middle" '+F+' font-size="10" font-weight="700" fill="'+SWc+'">O1 geschaltet</text>';
+ // S1 -> Taster -> L
+ s+=wire('296,185 450,185 470,183',INK,2)+wire('530,183 560,183 560,70',INK,2,'4 3');
+ $('solpro3').innerHTML=s+'</svg>';})();
+
+/* ===== Quiz ===== */
+var Q=[
+ ['Welche Farbe hat der Neutralleiter N?',['braun','blau','grün-gelb','schwarz'],1,'N ist blau; L ist braun, PE grün-gelb.'],
+ ['Welcher Leiter führt die Spannung (Phase)?',['N','PE','L','keiner'],2,'Die Phase L führt gegen N 230 V.'],
+ ['Wofür ist der PE (grün-gelb) da?',['Rückstrom','Schutz/Erdung','Phase','Daten'],1,'PE verbindet Metallteile mit Erde, damit im Fehlerfall die Sicherung auslöst.'],
+ ['Was gilt für Leistung, Spannung, Strom?',['P = U / I','P = U · I','P = U + I','U = P · I'],1,'P = U · I (Watt = Volt · Ampere).'],
+ ['Wird der PE an den Shelly geklemmt?',['ja, an die PE-Klemme','nein, per WAGO direkt zur Last','ja, an N','ja, an O'],1,'Der Shelly hat keine PE-Klemme – PE läuft am Shelly vorbei zur Last.'],
+ ['Was schaltet ein Shelly?',['den Neutralleiter','den PE','die Phase (L)','die Daten'],2,'Der Shelly schaltet die Phase (Ausgang O).'],
+ ['Wie viele Ampere zieht ein 2300-W-Gerät bei 230 V?',['0,1 A','1 A','10 A','23 A'],2,'I = P / U = 2300 / 230 = 10 A.'],
+ ['Wie wird der DS18B20 am Add-on angeschlossen?',['L, N, PE','VCC, DATA, GND','nur DATA','über WLAN'],1,'Der 1-Wire-Sensor nutzt VCC (3,3 V), DATA und GND.'],
+ ['Wie sind die Relais im Shelly Pro 3?',['fest mit L verbunden','potentialfrei (I → O)','immer geschlossen','nur für N'],1,'Die Relais sind potentialfrei: eingespeiste Phase an I kommt bei geschlossenem Relais an O heraus.'],
+ ['Der N der Lampe wird …',['an die Shelly-O-Klemme','per WAGO mit dem Netz-N verbunden','an PE','an SW'],1,'Der Lampen-N geht per WAGO direkt zum Netz-N, nicht durch den Shelly.']];
+$('qz').innerHTML=Q.map(function(q,n){return'<div class="q" data-n="'+n+'"><p>'+(n+1)+'. '+esc(q[0])+'</p><div class="opts col">'+q[1].map(function(o,j){return'<label><input type="radio" name="q'+n+'" value="'+j+'"> '+esc(o)+'</label>';}).join('')+'</div><div class="ex">'+esc(q[3])+'</div></div>';}).join('')+
+ '<div class="acts"><button class="btn" type="button" id="qcheck">Prüfen</button><span class="fb" id="qfb" aria-live="polite"></span></div>';
+$('qcheck').onclick=function(){var ok=0;Q.forEach(function(q,n){var box=document.querySelector('.q[data-n="'+n+'"]'),c=box.querySelector('input:checked');box.querySelectorAll('label').forEach(function(l){var v=+l.querySelector('input').value;l.classList.remove('right','wrong','missed');if(c&&+c.value===v)l.classList.add(v===q[2]?'right':'wrong');else if(v===q[2]&&c)l.classList.add('missed');});if(c){box.querySelector('.ex').classList.add('open');if(+c.value===q[2])ok++;}});
+ var fb=$('qfb');fb.className='fb '+(ok===Q.length?'good':'bad');fb.textContent=ok+' von '+Q.length+' richtig'+(ok===Q.length?' ✓':'.');};
+
+/* ===== Übungen (kuratiert) ===== */
+var EX=[
+ {part:'Farben',p:'Du findest ein braunes Kabel. Welcher Leiter?',o:['Neutral N','Phase L','Schutzleiter PE','Datenleitung'],a:1,s:'Braun (auch schwarz/grau) ist die Phase L.'},
+ {part:'Sicherheit',p:'Was tust du als Erstes vor dem Verdrahten?',o:['App öffnen','spannungsfrei schalten und prüfen','WLAN einrichten','Sensor anstecken'],a:1,s:'Immer zuerst spannungsfrei schalten (Sicherung) und die Spannungsfreiheit prüfen.'},
+ {part:'1PM',p:'An welche Klemme kommt die Phase vom Netz?',o:['N','O','L','SW'],a:2,s:'Die Netz-Phase geht auf die L-Klemme.'},
+ {part:'1PM',p:'Wohin kommt der geschaltete Draht zur Lampe?',o:['N','O','SW','L'],a:1,s:'Der Ausgang O führt die geschaltete Phase zur Lampe.'},
+ {part:'PE',p:'Wohin klemmst du den Schutzleiter am 1PM?',o:['an die O-Klemme','gar nicht an den Shelly – per WAGO zur Last','an N','an SW'],a:1,s:'Der Shelly hat keine PE-Klemme; PE läuft per WAGO direkt zur Last.'},
+ {part:'Rechnen',p:'Eine Last zieht 0,5 A bei 230 V. Wie viel Watt?',o:['46 W','115 W','460 W','11,5 W'],a:1,s:'P = 230 · 0,5 = 115 W.'},
+ {part:'Pro 3',p:'Was speist du auf die Klemme I1 ein?',o:['Neutral','eine Phase (L)','PE','Daten'],a:1,s:'Auf I1 kommt die Phase; bei geschlossenem Relais erscheint sie an O1.'},
+ {part:'Add-on',p:'Welche Klemme ist die Datenleitung des DS18B20?',o:['VCC','GND','DATA','L'],a:2,s:'DATA ist die 1-Wire-Datenleitung (DQ des Sensors).'}];
+var cp=0,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function exHTML(e,k){return'<div class="card task" data-k="'+k+'"><h3>Aufgabe '+(k+1)+' <span class="tag">'+esc(e.part)+'</span></h3><p class="prompt">'+e.p+'</p><div class="opts col">'+e.o.map(function(o,j){return'<label><input type="radio" name="ex'+k+'" value="'+j+'"> '+esc(o)+'</label>';}).join('')+'</div><div class="acts"><button class="btn" type="button" data-act="c">Prüfen</button><button class="btn ghost" type="button" data-act="s">Lösung anzeigen</button><span class="fb" aria-live="polite"></span></div><div class="sol"></div>';}
+var hostEl=$('tasks');
+EX.forEach(function(e,k){var d=document.createElement('div');d.className='page';d.hidden=k!==0;d.innerHTML=exHTML(e,k)+'<div class="navrow">'+(k>0?'<button class="btn ghost" type="button" data-go="'+(k-1)+'">‹ Aufgabe '+k+'</button>':'<span></span>')+(k<EX.length-1?'<button class="btn" type="button" data-go="'+(k+1)+'">Aufgabe '+(k+2)+' ›</button>':'<span></span>')+'</div>';hostEl.appendChild(d);});
+var pages=[].slice.call(hostEl.children);
+EX.forEach(function(e,k){var b=document.createElement('button');b.type='button';b.textContent=k+1;b.dataset.go=k;$('ptoc').appendChild(b);});
+function markToc(){[].forEach.call($('ptoc').children,function(b,k){b.classList.toggle('on',k===cp);b.classList.toggle('ok',pages[k].querySelector('.task').dataset.solved==='1');});}
+function show(k,scroll){k=Math.max(0,Math.min(pages.length-1,k));cp=k;pages.forEach(function(p,j){p.hidden=j!==k;});$('pnum').textContent='Aufgabe '+(k+1)+' von '+pages.length;$('ppart').textContent=EX[k].part;$('pprev').disabled=k===0;$('pnext').disabled=k===pages.length-1;markToc();if(scroll){var top=$('uebungen').getBoundingClientRect().top+window.pageYOffset;if(window.pageYOffset>top)window.scrollTo({top:top,behavior:reduce?'auto':'smooth'});}}
+document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-act]');if(t&&t.closest('#tasks')){var card=t.closest('.task'),k=+card.dataset.k,e=EX[k];
+ if(t.dataset.act==='c'){var c=card.querySelector('input[name="ex'+k+'"]:checked'),fb=card.querySelector('.fb');if(!c){fb.className='fb';fb.textContent='Bitte wählen.';return;}var ok=+c.value===e.a;card.querySelectorAll('input[name="ex'+k+'"]').forEach(function(rb){rb.parentNode.classList.remove('right','wrong');if(rb.checked)rb.parentNode.classList.add(ok?'right':'wrong');});fb.className='fb '+(ok?'good':'bad');fb.textContent=ok?'Richtig! ✓':'Noch nicht – Lösung anzeigen.';if(ok){card.dataset.solved='1';markToc();}}
+ if(t.dataset.act==='s'){var so=card.querySelector('.sol');if(!so.innerHTML)so.innerHTML='<h3 style="font:400 20px var(--head);margin:0">Lösung</h3><ul class="slist"><li><b>'+esc(e.o[e.a])+'</b> – '+esc(e.s)+'</li></ul>';var o=so.classList.toggle('open');t.textContent=o?'Lösung ausblenden':'Lösung anzeigen';}return;}
+ var b=ev.target.closest&&ev.target.closest('[data-go]');if(b)show(+b.dataset.go,true);});
+$('pprev').onclick=function(){show(cp-1,true);};$('pnext').onclick=function(){show(cp+1,true);};show(0,false);
+})();
+</script>
+</body>
+</html>
