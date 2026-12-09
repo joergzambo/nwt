@@ -126,6 +126,16 @@ pre.cli{background:#1c2b33;color:#e6edf2;border-radius:4px;padding:10px 12px;mar
 .term .tn{font:700 15px var(--mono);background:#1c2b33;color:#fff;border-radius:4px;text-align:center;padding:6px 0}
 .term select{padding:7px 9px;border:1.5px solid #90a4ae;border-radius:4px;font:inherit;font-size:14px;background:#fff;width:100%}
 .term select.right{border-color:var(--ok);background:#e3f4e6}.term select.wrong{border-color:var(--bad);background:#fde3e3}
+.amps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.amps button{min-width:58px;padding:8px 10px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:4px;font:700 15px var(--mono);cursor:pointer}
+.amps button.on{background:var(--ink);color:#fff}
+.ares{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:8px}
+.abox{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:#fff}
+.abox .k{font:600 12.5px var(--ui);color:var(--mute)}
+.abox .v{font:700 22px var(--mono);margin-top:2px}
+.abox .v small{display:block;font:600 12.5px var(--ui);color:var(--mute);margin-top:2px}
+.abox.ok{border-color:#a5d6a7;background:#f1f8f1}.abox.no{border-color:#f5b5b0;background:#fdf1f0}
+.tbl tr.hl td{background:#eef6e6;font-weight:700}
 .wagoNote{background:#fff8e1;border:1px solid #ffe082;border-radius:4px;padding:8px 12px;font-size:14.5px;margin-top:8px}
 </style>
 </head>
@@ -133,7 +143,7 @@ pre.cli{background:#1c2b33;color:#e6edf2;border-radius:4px;padding:10px 12px;mar
 <main class="vmain">
 <h1>Shellys verkabeln (230 V)</h1>
 <p class="sub">Shelly-Relais sitzen zwischen Netz und Verbraucher. Damit das sicher funktioniert, musst du die <b>drei Leiter</b> richtig anklemmen. Hier lernst du die elektrischen Grundlagen (L, N, PE, Volt, Ampere, Watt) und verdrahtest einen <b>Shelly Plus 1PM</b> und einen <b>Shelly Pro 3</b> – mit virtuellen WAGO-Klemmen.</p>
-<nav class="jumps" aria-label="Abschnitte"><a href="#grundlagen">Grundlagen</a><a href="#leiter">Die drei Leiter</a><a href="#rechner">Watt-Rechner</a><a href="#onepm">Shelly 1PM</a><a href="#addon">Add-on + DS18B20</a><a href="#pro3">Shelly Pro 3</a><a href="#quiz">Teste dich</a><a href="#uebungen">Übungen</a></nav>
+<nav class="jumps" aria-label="Abschnitte"><a href="#grundlagen">Grundlagen</a><a href="#leiter">Die drei Leiter</a><a href="#rechner">Watt-Rechner</a><a href="#querschnitt">Querschnitte</a><a href="#ampere">Ampere-Selektor</a><a href="#onepm">Shelly 1PM</a><a href="#addon">Add-on + DS18B20</a><a href="#pro3">Shelly Pro 3</a><a href="#quiz">Teste dich</a><a href="#uebungen">Übungen</a></nav>
 <div class="warn">⚠️ <b>230 V ist lebensgefährlich.</b> Echte Installationen immer <b>spannungsfrei</b> (Sicherung aus, Spannungsfreiheit prüfen) und in Österreich durch eine <b>befugte Elektrofachkraft</b>. Diese Seite ist eine Lern-Simulation, kein Ersatz für die Fachausbildung.</div>
 
 <h2 class="part" id="grundlagen">Elektrische Grundlagen</h2>
@@ -170,6 +180,24 @@ pre.cli{background:#1c2b33;color:#e6edf2;border-radius:4px;padding:10px 12px;mar
 </div>
 <div class="cres" id="cout"></div>
 <p class="hint" style="color:var(--mute);font-size:14px;margin-top:4px">Umstellen: Strom I = P / U · Spannung U = P / I. (Mit dem Widerstand R gilt außerdem das Ohmsche Gesetz U = R · I.)</p>
+</div>
+
+<h2 class="part" id="querschnitt">Leitungsquerschnitte und maximale Leistung</h2>
+<div class="card stack">
+<p>Je mehr Strom fließt, desto <b>dicker</b> muss die Leitung sein – sonst wird sie zu warm. Deshalb gehört zu jedem Querschnitt eine passende <b>Sicherung (Leitungsschutzschalter, LS)</b>. Die maximale Leistung ergibt sich aus <b>P = U · I</b>:</p>
+<div class="scroll"><table class="tbl" id="qtbl">
+<tr><th>Querschnitt (Cu)</th><th>typische Sicherung</th><th>max. Leistung 230 V</th><th>max. Leistung 400 V (3~)</th><th>typischer Einsatz</th></tr>
+</table></div>
+<p class="hint" style="color:var(--mute);font-size:14px;margin-top:6px">Richtwerte für Kupferleitungen im Haushalt (B-Charakteristik). Der zulässige Strom hängt von <b>Verlegeart, Häufung, Umgebungstemperatur und Leitungslänge</b> ab – verbindlich sind die Norm (ÖVE/ÖNORM E 8101) und die Elektrofachkraft.</p>
+<div class="note" style="background:#fff8e1;border:1px solid #ffe082;border-radius:4px;padding:8px 12px;font-size:14.5px;margin-top:6px"><b>Merke:</b> Die Sicherung schützt die <b>Leitung</b>, nicht das Gerät. Eine 2,5-mm²-Leitung darf nie mit einer 25-A-Sicherung abgesichert werden – sie würde überlastet, bevor die Sicherung auslöst.</div>
+</div>
+
+<h2 class="part" id="ampere">Ampere-Selektor</h2>
+<div class="card stack">
+<p>Wähle eine Sicherung – du siehst, wie viel Leistung dahinter maximal möglich ist, welcher Querschnitt nötig ist und ob ein Shelly das direkt schalten darf:</p>
+<div class="amps" id="amps"></div>
+<div class="ares" id="ares"></div>
+<p class="hint" style="color:var(--mute);font-size:14px;margin-top:8px">Einphasig: P = 230 V · I. Dreiphasig (Drehstrom, 400 V): P = √3 · 400 V · I ≈ 693 · I.</p>
 </div>
 
 <h2 class="part" id="onepm">Shelly Plus 1PM verkabeln</h2>
@@ -219,6 +247,28 @@ function calc(){var u=parseFloat(($('cu').value||'').replace(',','.')),i=parseFl
  if(!(u>=0)||!(i>=0)){$('cout').textContent='Bitte gültige Zahlen eingeben.';return;}
  var p=u*i;$('cout').innerHTML='P = '+(Math.round(p*100)/100)+' W<small>'+u+' V · '+i+' A = '+(Math.round(p*100)/100)+' Watt</small>';}
 $('cgo').onclick=calc;['cu','ci'].forEach(function(id){$(id).addEventListener('keydown',function(e){if(e.key==='Enter')calc();});});calc();
+
+/* ===== Querschnitte + Ampere-Selektor ===== */
+var QS=[['1,5 mm²',13,'Licht, Steckdosen (in Ö meist 13 A)'],['2,5 mm²',16,'Steckdosenkreise, Waschmaschine, Geschirrspüler'],['4 mm²',20,'Durchlauferhitzer klein, längere Leitungen'],['6 mm²',32,'Herd/Backofen, Wallbox-Zuleitung'],['10 mm²',40,'Unterverteiler, Zuleitungen'],['16 mm²',63,'Hauptleitung, Zählerzuleitung']];
+function fmtW(w){return String(Math.round(w)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' W';}
+function p1(a){return 230*a;}function p3(a){return Math.sqrt(3)*400*a;}
+$('qtbl').insertAdjacentHTML('beforeend',QS.map(function(q){return '<tr data-a="'+q[1]+'"><td><b>'+q[0]+'</b></td><td>'+q[1]+' A</td><td>'+fmtW(p1(q[1]))+'</td><td>'+fmtW(p3(q[1]))+'</td><td>'+esc(q[2])+'</td></tr>';}).join(''));
+var AMPS=[6,10,13,16,20,25,32,40,50,63];
+function qsFor(a){for(var i=0;i<QS.length;i++)if(QS[i][1]>=a)return QS[i][0];return 'größer als 16 mm²';}
+function pickAmp(a){
+ [].forEach.call($('amps').children,function(b){b.classList.toggle('on',+b.dataset.a===a);});
+ [].forEach.call($('qtbl').querySelectorAll('tr[data-a]'),function(tr){tr.classList.toggle('hl',tr.dataset.a===qsFor2(a));});
+ var ok=a<=16;
+ $('ares').innerHTML=
+  '<div class="abox"><div class="k">Einphasig (230 V)</div><div class="v">'+fmtW(p1(a))+'<small> = 230 V · '+a+' A</small></div></div>'+
+  '<div class="abox"><div class="k">Dreiphasig (400 V)</div><div class="v">'+fmtW(p3(a))+'<small> = √3 · 400 V · '+a+' A</small></div></div>'+
+  '<div class="abox"><div class="k">Querschnitt mindestens</div><div class="v">'+qsFor(a)+'<small> Cu (Richtwert)</small></div></div>'+
+  '<div class="abox '+(ok?'ok':'no')+'"><div class="k">Shelly 1PM / Pro 3 (max. 16 A je Kanal)</div><div class="v" style="font-size:16px">'+(ok?'✓ direkt schaltbar':'✕ zu viel – Schütz verwenden')+'</div></div>';
+}
+function qsFor2(a){for(var i=0;i<QS.length;i++)if(QS[i][1]>=a)return String(QS[i][1]);return '';}
+$('amps').innerHTML=AMPS.map(function(a){return '<button type="button" data-a="'+a+'">'+a+' A</button>';}).join('');
+[].forEach.call($('amps').children,function(b){b.onclick=function(){pickAmp(+b.dataset.a);};});
+pickAmp(13);
 
 /* ===== Klemmen-Belegung (wiederverwendbar) ===== */
 function buildDevice(host,cfg){

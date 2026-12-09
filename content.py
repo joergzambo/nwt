@@ -47,6 +47,8 @@ SITE = {
 
 AREAS = [
     {'slug': 'grundlagen', 'title': 'Grundlagen', 'text': 'Schichtenmodelle, Adressierung und wie Daten im LAN unterwegs sind.',
+     'groups': [{'key': 'copr', 'title': 'Computerpraktikum (COPR)', 'badge': 'COPR',
+                 'text': 'Einheiten für den Unterricht im Gegenstand Computerpraktikum: elektrische Grundlagen und praktisches Verdrahten.'}],
      'topics': [
          {'slug': 'zahlensysteme', 'title': 'Zahlensysteme: Binär, Oktal, Hexadezimal', 'tool': 'zahlensysteme',
           'text': 'Bezahlen mit Zweierscheinen, Umrechner mit Rechenweg, ein eigenes Zahlensystem aus Smileys – und was Base64 und ASCII damit zu tun haben. Mit Übungen und Zufallsgenerator.'},
@@ -60,7 +62,7 @@ AREAS = [
           'text': 'Schichten, PDUs, Geräte und Protokolle per Drag-and-Drop zuordnen – plus Lückentext-Generator, Eselsbrücken und Kapselung.'},
          {'slug': 'verkabelung', 'title': 'Verkabelung und Medien', 'tool': 'verkabelung',
           'text': 'Twisted Pair vs. Glasfaser, Kabeltypen (straight-through, crossover, rollover) mit der Gerätegruppen-Regel, Auto-MDI-X, T568A/B und PoE – mit Quiz, Übungen und Zufallsgenerator.'},
-         {'slug': 'shelly-verkabeln', 'title': 'Shellys verkabeln (230 V)', 'tool': 'shelly-verkabeln',
+         {'slug': 'shelly-verkabeln', 'title': 'Shellys verkabeln (230 V)', 'tool': 'shelly-verkabeln', 'group': 'copr',
           'text': 'Elektrische Grundlagen (L/N/PE, Volt, Ampere, Watt mit Rechner) und interaktives Verdrahten von Shelly Plus 1PM und Shelly Pro 3 mit WAGO-Klemmen, Schukostecker und DS18B20-Add-on – mit Schaltplänen, Quiz und Übungen.'},
          {'slug': 'tcp-udp', 'title': 'TCP und UDP (Transportschicht)', 'tool': 'tcp-udp',
           'text': 'Ports und Sockets, der 3-Way-Handshake als Animation, TCP vs. UDP, TCP-Flags und die wichtigsten well-known Ports – mit Quiz, Übungen und Zufallsgenerator.'},

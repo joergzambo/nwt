@@ -84,9 +84,15 @@ def area_card(a, depth):
             f'<i class="aecp-badge">{n} von {len(a["topics"])} Themen online</i><ul>{items}</ul></a>')
 
 
+def group_of(a, t):
+    return next((g for g in a.get('groups', []) if g['key'] == t.get('group')), None)
+
+
 def topic_card(a, t, depth):
+    g = group_of(a, t)
+    badge = f'<i class="aecp-gbadge">{esc(g["badge"])}</i>' if g and g.get('badge') else ''
     if live(t):
-        return (f'<a class="aecp-card" href="{rel(depth)}{a["slug"]}/{t["slug"]}/"><strong>{esc(t["title"])}</strong>'
+        return (f'<a class="aecp-card" href="{rel(depth)}{a["slug"]}/{t["slug"]}/">{badge}<strong>{esc(t["title"])}</strong>'
                 f'<span>{esc(t["text"])}</span><em class="go">Öffnen →</em></a>')
     return f'<div class="aecp-card soon"><strong>{esc(t["title"])}</strong><span>{esc(t["text"])}</span><em>in Vorbereitung</em></div>'
 
@@ -108,7 +114,7 @@ TAGS = {
     'ethernet-switching': 'ETH', 'spanning-tree': 'STP', 'vlan': 'VLN', 'etherchannel': 'ECH',
     'cdp': 'CDP', 'layer-3-switching': 'L3S', 'show-ip-route': 'RTB', 'inter-vlan-routing': 'IVR',
     'statisches-routing': 'STR', 'rip': 'RIP', 'routing-schleifen': 'LOP', 'eigrp': 'EIG', 'ospf-1': 'OS1',
-    'ospf-2': 'OS2', 'ospf-3': 'OS3', 'pat': 'PAT', 'static-nat': 'SNA', 'dhcp': 'DHC',
+    'ospf-2': 'OS2', 'ospf-3': 'OS3', 'troubleshooting-statisch': 'TST', 'troubleshooting-rip': 'TRP', 'troubleshooting-ospf': 'TOS', 'pat': 'PAT', 'static-nat': 'SNA', 'dhcp': 'DHC',
     'hsrp-vrrp': 'HSR', 'vtp-dtp': 'VDP', 'vtp-dtp-hijacking': 'VLH', 'wildcard-masken': 'WCM', 'standard-acl': 'SAC', 'extended-acl': 'EAC', 'ssh-radius': 'SSH', 'arp-spoofing': 'ARP',
     'dhcp-starvation': 'STV', 'hsrp-hijacking': 'HIJ', 'rogue-dhcp': 'ROG', 'cdp-flooding': 'CDF', 'stp-angriff': 'STA', 'rip-authentifizierung': 'RPA',
 }
@@ -124,7 +130,7 @@ def has_generator(tool):
 
 
 # Seiten mit Netzplänen bekommen die Zoom-Leiste (static/zoom.js)
-ZOOM_TOOLS = {'spanning-tree', 'vlan', 'inter-vlan-routing', 'collision-broadcast-domains', 'statisches-routing', 'rip', 'ethernet-switching', 'dhcp', 'routing-schleifen', 'layer-3-switching', 'cdp', 'ospf-1', 'ospf-2', 'ospf-3', 'eigrp', 'dhcp-starvation', 'rogue-dhcp', 'arp-spoofing', 'hsrp-hijacking', 'vtp-dtp-hijacking', 'show-ip-route', 'pat', 'static-nat', 'netzadresse', 'ip-grundlagen', 'zahlensysteme', 'hsrp-vrrp', 'etherchannel', 'standard-acl', 'extended-acl'}
+ZOOM_TOOLS = {'troubleshooting-statisch', 'troubleshooting-rip', 'troubleshooting-ospf', 'spanning-tree', 'vlan', 'inter-vlan-routing', 'collision-broadcast-domains', 'statisches-routing', 'rip', 'ethernet-switching', 'dhcp', 'routing-schleifen', 'layer-3-switching', 'cdp', 'ospf-1', 'ospf-2', 'ospf-3', 'eigrp', 'dhcp-starvation', 'rogue-dhcp', 'arp-spoofing', 'hsrp-hijacking', 'vtp-dtp-hijacking', 'show-ip-route', 'pat', 'static-nat', 'netzadresse', 'ip-grundlagen', 'zahlensysteme', 'hsrp-vrrp', 'etherchannel', 'standard-acl', 'extended-acl'}
 
 
 def build_tool(area, topic, depth):
@@ -190,13 +196,20 @@ def build():
 
     # Bereiche und Themen
     for a in AREAS:
-        cards = ''.join(topic_card(a, t, 1) for t in a['topics'])
+        cards = ''.join(topic_card(a, t, 1) for t in a['topics'] if not group_of(a, t))
+        groups = ''
+        for g in a.get('groups', []):
+            gc = ''.join(topic_card(a, t, 1) for t in a['topics'] if t.get('group') == g['key'])
+            if gc:
+                gb = f' <i class="aecp-gbadge">{esc(g["badge"])}</i>' if g.get('badge') else ''
+                groups += (f'<section class="aecp-wrap aecp-wide aecp-group" id="{g["key"]}"><h2>{esc(g["title"])}{gb}</h2>'
+                           f'<p class="aecp-lead">{esc(g["text"])}</p><div class="aecp-cards">{gc}</div></section>')
         write(f'{a["slug"]}/index.html', page(a['title'], 1, a['text'], f'''<section class="aecp-wrap">
  <nav class="aecp-crumbs" aria-label="Brotkrumen"><a href="../">Start</a> › <span>{esc(a["title"])}</span></nav>
  <h1>{esc(a["title"])}</h1>
  <p class="aecp-lead">{esc(a["text"])} Wähle ein Thema:</p>
 </section>
-<section class="aecp-wrap aecp-wide"><div class="aecp-cards">{cards}</div></section>''', a['slug']))
+<section class="aecp-wrap aecp-wide"><div class="aecp-cards">{cards}</div></section>{groups}''', a['slug']))
         for t in a['topics']:
             if live(t):
                 write(f'{a["slug"]}/{t["slug"]}/index.html', build_tool(a, t, 2))

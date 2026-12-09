@@ -100,3 +100,9 @@ a.aecp-area:hover,a.aecp-card:hover{border-color:#000;box-shadow:0 6px 18px rgba
 .aecp-find-opt.is-soon .ar{color:#9a9a9a}
 .aecp-find-none{padding:10px 12px;font:600 14px "Open Sans",Arial,sans-serif;color:#777}
 @media (max-width:820px){.aecp-menu-btn{margin-left:auto}.aecp-find{order:3;flex-basis:100%;max-width:none;margin:10px 0 0}}
+
+/* Gruppen auf Bereichsseiten (z. B. Troubleshooting, COPR) */
+.aecp-group{margin-top:3rem;padding-top:1.5rem;border-top:3px solid #000}
+.aecp-group h2{font:400 1.8rem/1.2 "Belgrano",Georgia,serif;letter-spacing:.5px;margin:0 0 .4rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.aecp-group .aecp-cards{margin-top:1.2rem}
+.aecp-gbadge{display:inline-block;align-self:flex-start;font:700 .72rem/1 "Open Sans",Arial,sans-serif;font-style:normal;letter-spacing:1px;text-transform:uppercase;color:#fff;background:#e65100;border-radius:3px;padding:4px 8px}
