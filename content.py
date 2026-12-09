@@ -103,6 +103,8 @@ AREAS = [
           'text': 'Zugangsports an MAC-Adressen binden: maximum, sticky MAC, die drei violation-Modi (protect/restrict/shutdown) und err-disabled-Recovery – mit Mini-Simulator, Quiz, Übungen und Zufallsgenerator.'},
      ]},
     {'slug': 'routing', 'title': 'Routing', 'text': 'Wie Pakete zwischen Netzen ihren Weg finden.',
+     'groups': [{'key': 'troubleshooting', 'title': 'Troubleshooting',
+                 'text': 'Netzplan vorgegeben, Konfiguration aller Router gezeigt: Finde, was fehlt oder falsch eingetragen ist – je Routing-Protokoll eine eigene Einheit.'}],
      'topics': [
          {'slug': 'show-ip-route', 'title': 'Die Routing-Tabelle lesen', 'tool': 'show-ip-route',
           'text': 'show ip route Zeile für Zeile, administrative Distanzen, Floating Static Route und welche Route gewinnt, wenn mehrere Protokolle dasselbe Netz melden – mit Übungen.'},
@@ -122,6 +124,12 @@ AREAS = [
           'text': 'Wie Router mit Hello, DBD, LSR, LSU und LSAck ihren Netzplan austauschen – als Animation. DR/BDR-Wahl, Router-ID, Referenzbandbreite, Area 0 – mit Übungen und Zufallsgenerator.'},
          {'slug': 'ospf-3', 'title': 'OSPF 3: Multi-Area-OSPF', 'tool': 'ospf-3',
           'text': 'Mehrere Areas, ABR und Kurzfassungen (Typ-3-LSA): Wer sieht was, O oder O IA, network-Befehle mit Wildcard – mit Übungen und Zufallsgenerator.'},
+         {'slug': 'troubleshooting-statisch', 'title': 'Troubleshooting: statisches Routing', 'tool': 'troubleshooting-statisch', 'group': 'troubleshooting',
+          'text': 'Netzplan und ip-route-Einträge aller Router: Welche Routen fehlen, welcher Next-Hop zeigt in die falsche Richtung? Mit Zufallsgenerator.'},
+         {'slug': 'troubleshooting-rip', 'title': 'Troubleshooting: RIP', 'tool': 'troubleshooting-rip', 'group': 'troubleshooting',
+          'text': 'Netzplan und RIP-Konfiguration aller Router: Fehlt version 2 oder ein network-Befehl, steht ein falsches Netz drin? Mit Zufallsgenerator.'},
+         {'slug': 'troubleshooting-ospf', 'title': 'Troubleshooting: OSPF', 'tool': 'troubleshooting-ospf', 'group': 'troubleshooting',
+          'text': 'Netzplan und OSPF-Konfiguration aller Router: fehlende Netze, falsche Area, Wildcard-Fehler – auf allen Routern finden. Mit Zufallsgenerator.'},
      ]},
     {'slug': 'ip-services', 'title': 'IP-Services', 'text': 'Dienste, die ein Netz erst benutzbar machen.',
      'topics': [
