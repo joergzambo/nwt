@@ -51,7 +51,7 @@ def header(depth, active=''):
         for a in AREAS)
     return f'''<header class="aecp-header">
  <div class="aecp-wrap aecp-header-in">
-  <a class="aecp-brand" href="{r}"><img src="{r}assets/img/nwt-logo-120.png" alt="{esc(SITE["name"])}" width="160" height="42"></a>
+  <a class="aecp-brand" href="{r}"><img src="{r}assets/img/nwt-logo-120.png" alt="{esc(SITE["name"])}" width="288" height="42"></a>
   <div class="aecp-find" id="aecp-find">
    <form role="search" autocomplete="off" onsubmit="return false"><input id="aecp-find-in" type="search" autocomplete="off" spellcheck="false" placeholder="Thema suchen …" aria-label="Thema oder Beispielnummer suchen" role="combobox" aria-expanded="false" aria-controls="aecp-find-list"></form>
    <ul class="aecp-find-list" id="aecp-find-list" role="listbox" hidden></ul>
@@ -172,7 +172,7 @@ def build():
 
     # Startseite
     areas = ''.join(area_card(a, 0) for a in AREAS)
-    news = ''.join(f'<p class="aecp-center">{n}</p>' for n in SITE['news'])
+    about = ''.join(f'<p class="aecp-center">{esc(n)}</p>' for n in SITE['about'])
     # Suchindex für die Kopfzeilen-Suche (root-relative URLs, auf jeder Seite nutzbar)
     idx_items = []
     for a in AREAS:
@@ -186,11 +186,11 @@ def build():
             idx_items.append(it)
     write('assets/search-index.js', 'window.NWT_INDEX=' + json.dumps(idx_items, ensure_ascii=False) + ';')
     write('index.html', page(SITE['name'], 0, SITE['description'], f'''<section class="aecp-hero aecp-wrap">
- <h1 class="nwt-title"><img src="assets/img/nwt-logo.png" alt="NWT" width="1983" height="521"></h1>
+ <h1 class="nwt-title"><img src="assets/img/nwt-logo.png" alt="NWT" width="2002" height="292"></h1>
  <p class="aecp-tagline">Netzwerktechnik lernen</p>
  <hr class="aecp-divider">
  <p class="aecp-center aecp-lead">{SITE["intro"]}</p>
- {news}
+ {about}
 </section>
 <section class="aecp-wrap aecp-wide"><div class="aecp-areas">{areas}</div></section>'''))
 
