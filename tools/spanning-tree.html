@@ -186,7 +186,7 @@ th{background:#eceff1}
 </style></head><body><main>
 <h1>Spanning Tree – Portzustände, Root, Designated &amp; Blocked</h1>
 <p class="sub">Animationen der Portzustände für STP und RSTP, Regelwerk, 50 durchgerechnete Übungen zum Durchblättern und ein Zufallsgenerator von leicht bis extrem.</p>
-<div class="top-actions noprint"><button onclick="all(true)">Alle Lösungen anzeigen</button><button onclick="all(false)">Alle Lösungen ausblenden</button><button onclick="window.print()">Drucken</button><a class="jump" href="#animation">▶ Animation</a><a class="jump" href="#uebungen">Übungen</a><a class="jump" href="#generator">🎲 Zufallsgenerator</a></div>
+<div class="top-actions noprint"><button onclick="all(true)">Alle Lösungen anzeigen</button><button onclick="all(false)">Alle Lösungen ausblenden</button><button onclick="window.print()">Drucken</button><a class="jump" href="#animation">▶ Animation</a><a class="jump" href="#root-bridge-show">Root Bridge erkennen</a><a class="jump" href="#uebungen">Übungen</a><a class="jump" href="#generator">🎲 Zufallsgenerator</a></div>
 
 <h2 class="part" id="animation">Einstieg – Die Portzustände in Bewegung</h2>
 <div class="atabs noprint" role="tablist" aria-label="Spanning-Tree-Variante">
@@ -380,6 +380,116 @@ th{background:#eceff1}
  <div class="legend"><span class="chip rp">RP = Root Port</span><span class="chip dp">DP = Designated Port</span><span class="chip blk">✕ BLK = Blocked</span>
  <span>Beschriftung am Link: FE (FastEthernet) · Kosten 19, GE (Gigabit) · Kosten 4.</span></div>
 </div>
+<h2 class="part" id="root-bridge-show">Root Bridge aus show spanning-tree erkennen</h2>
+<section class="rules rootq" id="rootq">
+ <h2>Welcher Switch ist die Root Bridge?</h2>
+ <p class="rintro">Drei Switches hängen im Dreieck zusammen. Von jedem siehst du einen Auszug aus <code>show spanning-tree</code>. Klicke auf den Switch, der Root Bridge ist.</p>
+ <div class="genbar noprint">
+  <label>Stufe <select id="rqlvl"><option value="L">Leicht – ganze Ausgabe</option><option value="M" selected>Mittel – ohne „This bridge is the root“</option><option value="S">Schwer – nur Bridge ID</option></select></label>
+  <button type="button" id="rqnew" class="solbtn">Neue Aufgabe</button>
+  <label>Nummer <input id="rqcode" size="9" placeholder="M-4711" autocomplete="off"></label>
+  <button type="button" id="rqload" class="ghost">Laden</button>
+  <span class="rqnr" id="rqnr"></span>
+ </div>
+ <p id="rqmsg" class="genmsg noprint"></p>
+ <div class="rqgrid" id="rqout"></div>
+ <div class="rqpick noprint" id="rqpick"></div>
+ <div class="rqfb" id="rqfb"></div>
+</section>
+<style>
+.rootq code{font-family:var(--mono)}
+.rqnr{font:600 14px var(--mono);color:var(--mute)}
+.rqgrid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px;max-width:640px}
+.rqsw{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+.rqsw h3{margin:0;padding:6px 10px;font:600 15px var(--ui,inherit);background:var(--soft,#f3f5f7);border-bottom:1px solid var(--line)}
+.rqsw pre{margin:0;padding:10px 12px;background:#1c2b33;color:#e6edf2;font:12px/1.5 var(--mono);overflow-x:auto;white-space:pre}
+.rqsw.ok{outline:3px solid #2e7d32}.rqsw.bad{outline:3px solid #c62828}
+.rqpick{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+.rqpick button{padding:9px 18px;font:inherit;font-weight:600;border-radius:4px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.rqpick button:disabled{cursor:default;opacity:.55}
+.rqfb{margin-top:8px}
+.rqfb .v{font-weight:700}.rqfb .v.ok{color:#2e7d32}.rqfb .v.bad{color:#c62828}
+.rqfb table{border-collapse:collapse;margin:8px 0;font-size:14px}
+.rqfb td,.rqfb th{border:1px solid var(--line);padding:4px 8px;text-align:left}
+.rqfb td.m{font-family:var(--mono)}
+@media print{.rqsw pre{background:#fff;color:#000;border-top:1px solid #999}}
+</style>
+<script>
+(function(){
+ function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+ function hx(r,n){var s='';for(var i=0;i<n;i++)s+='0123456789abcdef'[Math.floor(r()*16)];return s;}
+ function mac(r){var s='00'+hx(r,10);return s.slice(0,4)+'.'+s.slice(4,8)+'.'+s.slice(8);}
+ function pad(s,n){s=String(s);while(s.length<n)s+=' ';return s;}
+ function cmpB(a,b){return a.prio!==b.prio?a.prio-b.prio:(a.mac<b.mac?-1:a.mac>b.mac?1:0);}
+ function make(lvl,seed){
+  var r=rng(seed*7919+(lvl==='L'?1:lvl==='M'?2:3)),pick=function(a){return a[Math.floor(r()*a.length)];};
+  var vlan=lvl==='S'?pick([10,20,30,99]):pick([1,1,1,10]);
+  var P=[4096,8192,24576,28672,32768,32768,36864,40960,61440],sw=[],i;
+  for(i=0;i<3;i++)sw.push({name:'SW'+(i+1),prio:pick(P),mac:mac(r)});
+  if(lvl==='S'){ // Gleichstand bei der Priorität: MAC entscheidet – oder niedrigere Priorität schlägt niedrigere MAC
+   var p=pick([28672,32768]);
+   if(r()<.6){sw[0].prio=sw[1].prio=p;sw[2].prio=p+pick([0,4096,8192]);}
+   else{sw[0].prio=p;sw[1].prio=p-4096;sw[2].prio=p+4096;var ms=sw.map(function(s){return s.mac;}).sort();sw[0].mac=ms[0];sw[1].mac=ms[2];sw[2].mac=ms[1];}
+   // Reihenfolge mischen
+   for(i=2;i>0;i--){var j=Math.floor(r()*(i+1)),t=sw[i];sw[i]=sw[j];sw[j]=t;}
+   sw.forEach(function(s,k){s.name='SW'+(k+1);});
+  }
+  var sorted=sw.slice().sort(cmpB),root=sw.indexOf(sorted[0]);
+  // Dreieck: Links 0-1, 0-2, 1-2 mit Kosten 19 (Fa) oder 4 (Gi)
+  var L=[[0,1],[0,2],[1,2]].map(function(e){return{a:e[0],b:e[1],c:pick([19,19,4])};});
+  var cnt=[{fa:0,gi:0},{fa:0,gi:0},{fa:0,gi:0}];
+  L.forEach(function(l){[l.a,l.b].forEach(function(x){var k=l.c===4?'gi':'fa';cnt[x][k]++;var n=cnt[x][k];(l.pn=l.pn||{})[x]=(l.c===4?'Gi0/':'Fa0/')+n;(l.nr=l.nr||{})[x]='128.'+(l.c===4?24+n:n);});});
+  // Root-Pfadkosten
+  var cost=[1e9,1e9,1e9];cost[root]=0;
+  for(var it=0;it<3;it++)L.forEach(function(l){if(cost[l.a]+l.c<cost[l.b])cost[l.b]=cost[l.a]+l.c;if(cost[l.b]+l.c<cost[l.a])cost[l.a]=cost[l.b]+l.c;});
+  // Root Port je Nicht-Root: kleinste Kosten, dann Sender-BID, dann Sender-Port
+  var rp=[null,null,null];
+  sw.forEach(function(s,x){if(x===root)return;var best=null;L.forEach(function(l){if(l.a!==x&&l.b!==x)return;var o=l.a===x?l.b:l.a,c=cost[o]+l.c;var cand={l:l,c:c,o:o};if(!best||c<best.c||(c===best.c&&cmpB(sw[o],sw[best.o])<0))best=cand;});rp[x]=best.l;});
+  var role=function(x,l){if(rp[x]===l)return['Root','FWD'];var o=l.a===x?l.b:l.a;if(rp[o]===l)return['Desg','FWD'];var me=cost[x]<cost[o]||(cost[x]===cost[o]&&cmpB(sw[x],sw[o])<0);return me?['Desg','FWD']:['Altn','BLK'];};
+  var out=sw.map(function(s,x){
+   var R=sw[root],t=[];
+   if(lvl!=='S'){
+    t.push('VLAN'+('000'+vlan).slice(-4),'  Spanning tree enabled protocol ieee');
+    t.push('  Root ID    Priority    '+(R.prio+vlan),'             Address     '+R.mac);
+    if(x===root){if(lvl==='L')t.push('             This bridge is the root');}
+    else{var l=rp[x];t.push('             Cost        '+cost[x],'             Port        '+l.nr[x].split('.')[1]+' ('+(l.c===4?'GigabitEthernet':'FastEthernet')+l.pn[x].slice(2)+')');}
+    t.push('');
+   }
+   t.push((lvl==='S'?'':'  ')+'Bridge ID  Priority    '+(s.prio+vlan)+'  (priority '+s.prio+' sys-id-ext '+vlan+')','             Address     '+s.mac);
+   if(lvl!=='S'){t.push('','Interface           Role Sts Cost      Prio.Nbr Type','------------------- ---- --- --------- -------- ----');
+    L.filter(function(l){return l.a===x||l.b===x;}).sort(function(p,q){return p.pn[x]<q.pn[x]?-1:1;}).forEach(function(l){var ro=role(x,l);t.push(pad(l.pn[x],20)+ro[0]+' '+ro[1]+' '+pad(l.c,10)+pad(l.nr[x],9)+'P2p');});}
+   return t.join('\n');
+  });
+  return{lvl:lvl,seed:seed,code:lvl+'-'+seed,sw:sw,root:root,vlan:vlan,out:out,sorted:sorted};
+ }
+ window.RQ=make;
+ var $=function(id){return document.getElementById(id);},cur=null;
+ function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+ function show(T){
+  cur=T;$('rqnr').textContent='Nr. '+T.code;$('rqcode').value=T.code;$('rqmsg').textContent='';$('rqfb').innerHTML='';
+  var cmd=T.lvl==='S'?'show spanning-tree vlan '+T.vlan+'  (Auszug)':'show spanning-tree vlan '+T.vlan;
+  $('rqout').innerHTML=T.sw.map(function(s,i){return'<div class="rqsw" id="rqsw'+i+'"><h3>'+s.name+'#'+esc(cmd)+'</h3><pre>'+esc(T.out[i])+'</pre></div>';}).join('');
+  $('rqpick').innerHTML=T.sw.map(function(s,i){return'<button type="button" data-i="'+i+'">'+s.name+' ist Root</button>';}).join('');
+  Array.prototype.forEach.call($('rqpick').querySelectorAll('button'),function(b){b.onclick=function(){answer(+b.getAttribute('data-i'));};});
+ }
+ function answer(i){
+  var T=cur,ok=i===T.root,R=T.sw[T.root];
+  Array.prototype.forEach.call($('rqpick').querySelectorAll('button'),function(b){b.disabled=true;});
+  $('rqsw'+T.root).classList.add('ok');if(!ok)$('rqsw'+i).classList.add('bad');
+  var rows=T.sorted.map(function(s,k){return'<tr><td>'+(k+1)+'.</td><td>'+s.name+'</td><td class="m">'+s.prio+' (+'+T.vlan+' = '+(s.prio+T.vlan)+')</td><td class="m">'+s.mac+'</td></tr>';}).join('');
+  var tie=T.sorted[0].prio===T.sorted[1].prio;
+  var why='Die Root Bridge ist der Switch mit der <b>niedrigsten Bridge ID</b>: zuerst zählt die Priorität, nur bei Gleichstand die <b>niedrigere MAC-Adresse</b>. '+(tie?'Hier haben '+T.sorted[0].name+' und '+T.sorted[1].name+' dieselbe Priorität – die MAC-Adresse entscheidet.':'Hier entscheidet schon die Priorität – die MAC-Adresse spielt keine Rolle.');
+  if(T.lvl!=='S')why+='<br>Woran man es in der Ausgabe auch sieht: Bei '+R.name+' ist die <b>Root ID gleich der eigenen Bridge ID</b>, es gibt <b>keinen Root Port</b> (alle Ports Desg/FWD) und keine Zeile Cost/Port unter Root ID.'+(T.lvl==='L'?' Außerdem steht dort „This bridge is the root“.':'');
+  $('rqfb').innerHTML='<p class="v '+(ok?'ok':'bad')+'">'+(ok?'✓ Richtig – ':'✗ Leider falsch – ')+R.name+' ist die Root Bridge.</p><p>'+why+'</p><table><tr><th></th><th>Switch</th><th>Priorität (+ VLAN)</th><th>MAC-Adresse</th></tr>'+rows+'</table>';
+ }
+ function fresh(){show(make($('rqlvl').value,1000+Math.floor(Math.random()*9000)));}
+ $('rqnew').onclick=fresh;$('rqlvl').onchange=fresh;
+ $('rqload').onclick=function(){var m=/^\s*([LMS])\s*-\s*(\d{1,6})\s*$/i.exec($('rqcode').value);if(!m){$('rqmsg').textContent='Nummer im Format M-4711 eingeben.';return;}$('rqlvl').value=m[1].toUpperCase();show(make(m[1].toUpperCase(),+m[2]));};
+ $('rqcode').onkeydown=function(e){if(e.key==='Enter')$('rqload').click();};
+ addEventListener('pageshow',function(e){if(e.persisted)fresh();});
+ fresh();
+})();
+</script>
 <h2 class="part" id="uebungen">Übungen 1–50</h2><div class="pager noprint" id="pager"><button type="button" id="pprev" aria-label="Vorherige Aufgabe">‹ Zurück</button><div class="pinfo"><b id="pnum">Aufgabe 1 von 50</b><span id="ppart"></span></div><button type="button" id="pnext" aria-label="Nächste Aufgabe">Weiter ›</button><nav class="toc" id="ptoc" aria-label="Aufgabe wählen"><a href="#a1" data-k="1">1</a><a href="#a2" data-k="2">2</a><a href="#a3" data-k="3">3</a><a href="#a4" data-k="4">4</a><a href="#a5" data-k="5">5</a><a href="#a6" data-k="6">6</a><a href="#a7" data-k="7">7</a><a href="#a8" data-k="8">8</a><a href="#a9" data-k="9">9</a><a href="#a10" data-k="10">10</a><a href="#a11" data-k="11">11</a><a href="#a12" data-k="12">12</a><a href="#a13" data-k="13">13</a><a href="#a14" data-k="14">14</a><a href="#a15" data-k="15">15</a><a href="#a16" data-k="16">16</a><a href="#a17" data-k="17">17</a><a href="#a18" data-k="18">18</a><a href="#a19" data-k="19">19</a><a href="#a20" data-k="20">20</a><a href="#a21" data-k="21">21</a><a href="#a22" data-k="22">22</a><a href="#a23" data-k="23">23</a><a href="#a24" data-k="24">24</a><a href="#a25" data-k="25">25</a><a href="#a26" data-k="26">26</a><a href="#a27" data-k="27">27</a><a href="#a28" data-k="28">28</a><a href="#a29" data-k="29">29</a><a href="#a30" data-k="30">30</a><a href="#a31" data-k="31">31</a><a href="#a32" data-k="32">32</a><a href="#a33" data-k="33">33</a><a href="#a34" data-k="34">34</a><a href="#a35" data-k="35">35</a><a href="#a36" data-k="36">36</a><a href="#a37" data-k="37">37</a><a href="#a38" data-k="38">38</a><a href="#a39" data-k="39">39</a><a href="#a40" data-k="40">40</a><a href="#a41" data-k="41">41</a><a href="#a42" data-k="42">42</a><a href="#a43" data-k="43">43</a><a href="#a44" data-k="44">44</a><a href="#a45" data-k="45">45</a><a href="#a46" data-k="46">46</a><a href="#a47" data-k="47">47</a><a href="#a48" data-k="48">48</a><a href="#a49" data-k="49">49</a><a href="#a50" data-k="50">50</a></nav></div>
 <section class="ex page" id="a1" data-part="Teil A · Geführte Aufgabe">
  <h2><span class="num">1</span>Das Dreieck <span class="tag">Einstieg</span></h2>
