@@ -186,7 +186,7 @@ th{background:#eceff1}
 </style></head><body><main>
 <h1>Spanning Tree – Portzustände, Root, Designated &amp; Blocked</h1>
 <p class="sub">Animationen der Portzustände für STP und RSTP, Regelwerk, 50 durchgerechnete Übungen zum Durchblättern und ein Zufallsgenerator von leicht bis extrem.</p>
-<div class="top-actions noprint"><button onclick="all(true)">Alle Lösungen anzeigen</button><button onclick="all(false)">Alle Lösungen ausblenden</button><button onclick="window.print()">Drucken</button><a class="jump" href="#animation">▶ Animation</a><a class="jump" href="#root-bridge-show">Root Bridge erkennen</a><a class="jump" href="#uebungen">Übungen</a><a class="jump" href="#generator">🎲 Zufallsgenerator</a></div>
+<div class="top-actions noprint"><button onclick="all(true)">Alle Lösungen anzeigen</button><button onclick="all(false)">Alle Lösungen ausblenden</button><button onclick="window.print()">Drucken</button><a class="jump" href="#animation">▶ Animation</a><a class="jump" href="#bpdu">BPDU-Aufbau</a><a class="jump" href="#root-bridge-show">Root Bridge erkennen</a><a class="jump" href="#uebungen">Übungen</a><a class="jump" href="#generator">🎲 Zufallsgenerator</a></div>
 
 <h2 class="part" id="animation">Einstieg – Die Portzustände in Bewegung</h2>
 <div class="atabs noprint" role="tablist" aria-label="Spanning-Tree-Variante">
@@ -380,6 +380,96 @@ th{background:#eceff1}
  <div class="legend"><span class="chip rp">RP = Root Port</span><span class="chip dp">DP = Designated Port</span><span class="chip blk">✕ BLK = Blocked</span>
  <span>Beschriftung am Link: FE (FastEthernet) · Kosten 19, GE (Gigabit) · Kosten 4.</span></div>
 </div>
+<h2 class="part" id="bpdu">Aufbau eines BPDU-Pakets</h2>
+<section class="rules bpdu" id="bpdubox">
+ <h2>Was steht in einer BPDU?</h2>
+ <p class="rintro">Switches tauschen Spanning-Tree-Informationen in <b>BPDUs</b> (Bridge Protocol Data Units) aus. Eine Konfigurations-BPDU ist nur <b>35 Byte</b> groß. Sie steckt direkt in einem Ethernet-Frame (ohne IP) und geht standardmäßig alle <b>2 Sekunden</b> raus. Klicke auf ein Feld, um zu sehen, was drinsteht. Das Beispiel ist eine BPDU, die SW2 an Fa0/2 sendet.</p>
+ <div class="bpframe">
+  <div class="bplab">Ethernet-Frame</div>
+  <div class="bprow" id="bpeth"></div>
+  <div class="bplab">BPDU – 35 Byte (Breite = Anzahl Byte)</div>
+  <div class="bprow" id="bprow"></div>
+ </div>
+ <div class="bpdet" id="bpdet"></div>
+ <div class="bpgrid">
+  <div>
+   <div class="eyebrow">Hex-Dump der BPDU (wie in Wireshark)</div>
+   <pre class="bphex" id="bphex"></pre>
+  </div>
+  <div>
+   <div class="eyebrow">Bridge ID – 8 Byte genau angeschaut</div>
+   <div class="bpbid">
+    <div class="bpbits"><span style="flex:4" class="b1">Priorität<br><small>4 Bit</small></span><span style="flex:12" class="b2">System-ID-Extension (VLAN)<br><small>12 Bit</small></span><span style="flex:48" class="b3">MAC-Adresse des Switches<br><small>48 Bit = 6 Byte</small></span></div>
+    <p>Die Priorität hat nur 4 Bit. Deshalb geht sie in <b>4096er-Schritten</b> (0, 4096, 8192 … 61440). Die restlichen 12 Bit sind die <b>VLAN-Nummer</b>. So hat jeder Switch pro VLAN eine eigene Bridge ID. Beispiel: Priorität 32768 in VLAN 1 → <code>32768 + 1 = 32769</code> = <code>0x8001</code>.</p>
+   </div>
+  </div>
+ </div>
+ <div class="bpnote">
+  <p><b>Ethernet-Kopf:</b> Ziel-MAC ist die Multicast-Adresse <code>01:80:C2:00:00:00</code> (IEEE-STP). Cisco schickt bei PVST+ pro VLAN zusätzlich BPDUs an <code>01:00:0C:CC:CC:CD</code> (mit 802.1Q-Tag und SNAP-Kopf). Absender ist die MAC-Adresse des sendenden <b>Ports</b>. Statt eines EtherType steht im Feld eine <b>Länge</b>, danach der LLC-Kopf <code>42 42 03</code> – 0x42 ist die „Adresse“ für Spanning Tree.</p>
+  <p><b>Drei Arten von BPDUs:</b> <b>Konfigurations-BPDU</b> (Typ <code>0x00</code>) – kommt von der Root Bridge und wird von jedem Switch an seinen Designated Ports weitergegeben. <b>TCN-BPDU</b> (Topology Change Notification, Typ <code>0x80</code>, nur 4 Byte) – ein Switch meldet Richtung Root, dass sich die Topologie geändert hat. <b>RST-BPDU</b> (Typ <code>0x02</code>, Version 2, 36 Byte) – bei RSTP. Hier sind alle 8 Flag-Bits belegt (Proposal, Agreement, Port-Rolle …).</p>
+  <p><b>Wer schickt was?</b> Nur die Root Bridge erzeugt Konfigurations-BPDUs. Die anderen Switches empfangen sie am Root Port und schicken sie an ihren Designated Ports weiter. Dabei tragen sie ihre <b>eigene Bridge ID</b>, ihre <b>Port ID</b> und die <b>eigenen Root-Pfadkosten</b> ein. Am geblockten Port kommen weiter BPDUs an – deshalb merkt der Switch, wenn der bessere Weg ausfällt.</p>
+ </div>
+</section>
+<style>
+.bpframe{margin:12px 0 6px}
+.bplab{font:600 12px var(--body);color:var(--mute);margin:8px 0 3px;text-transform:uppercase;letter-spacing:.5px}
+.bprow{display:flex;gap:2px;width:100%}
+.bprow button{min-width:0;border:0;border-radius:3px;padding:6px 2px;font:600 11px/1.2 var(--body);color:#fff;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.88}
+.bprow button small{display:block;font-weight:400;opacity:.85}
+.bprow button:hover,.bprow button.on{opacity:1;outline:3px solid var(--ink);outline-offset:-1px}
+#bpeth button{color:var(--ink)}
+.bpdet{border-left:4px solid var(--accent);background:var(--soft,#f3f5f7);padding:10px 14px;margin:10px 0;min-height:72px}
+.bpdet h3{margin:0 0 4px;font:600 16px var(--body)}
+.bpdet .v{font:13px var(--mono);margin:2px 0 6px}
+.bpdet p{margin:0}
+.bpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-top:10px}
+.bphex{margin:4px 0 0;background:#1c2b33;color:#e6edf2;font:13px/1.8 var(--mono);padding:10px 12px;border-radius:4px;white-space:pre-wrap}
+.bphex span{padding:1px 2px;border-radius:2px;cursor:pointer;white-space:nowrap}
+.bphex span.on{outline:2px solid #fff}
+.bpbits{display:flex;gap:2px;margin:6px 0}
+.bpbits span{color:#fff;font:600 12px/1.25 var(--body);padding:6px 4px;border-radius:3px;text-align:center}
+.bpbits small{font-weight:400}
+.bpbits .b1{background:#7b1fa2}.bpbits .b2{background:#0288d1}.bpbits .b3{background:#37474f}
+.bpbid p{font-size:14px}
+.bpnote p{font-size:15px;margin:10px 0 0}
+@media print{.bprow button,.bpbits span{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<script>
+(function(){
+ var C={id:'#90a4ae',ver:'#78909c',typ:'#607d8b',flg:'#ef6c00',root:'#7b1fa2',cost:'#2e7d32',br:'#0288d1',port:'#00897b',age:'#c62828',max:'#ad1457',hello:'#5d4037',fwd:'#455a64'};
+ var F=[
+  {k:'id',n:'Protocol ID',s:'Protokoll',b:2,h:'00 00',v:'0x0000 = Spanning Tree',t:'Ist bei allen BPDUs 0. Kennzeichnet das Paket als Spanning-Tree-Protokoll.'},
+  {k:'ver',n:'Version',s:'Ver.',b:1,h:'00',v:'0 = STP (802.1D)',t:'0 = klassisches STP, 2 = RSTP (802.1w), 3 = MSTP. Cisco Rapid-PVST+ schickt Version 2.'},
+  {k:'typ',n:'BPDU-Typ',s:'Typ',b:1,h:'00',v:'0x00 = Konfigurations-BPDU',t:'0x00 = Konfigurations-BPDU, 0x80 = TCN (Topologieänderung melden), 0x02 = RST-BPDU bei RSTP.'},
+  {k:'flg',n:'Flags',s:'Flags',b:1,h:'00',v:'00000000 – nichts gesetzt',t:'Bei STP sind nur zwei Bits belegt: Bit 0 = TC (Topology Change), Bit 7 = TCA (Topology Change Acknowledgment). RSTP nutzt auch die Bits dazwischen: Proposal, Port-Rolle, Learning, Forwarding, Agreement.'},
+  {k:'root',n:'Root ID',s:'Root ID',b:8,h:'60 01 00 19 e8 6a 6f 80',v:'Priorität 24577 (24576 + VLAN 1), MAC 0019.e86a.6f80',t:'Die Bridge ID der Switches, den der Sender für die Root Bridge hält. Bekommt ein Switch eine BPDU mit einer niedrigeren Root ID als der bisherigen, übernimmt er diese Root.'},
+  {k:'cost',n:'Root Path Cost',s:'Kosten',b:4,h:'00 00 00 13',v:'0x13 = 19',t:'Die Kosten des Senders bis zur Root. Der Empfänger addiert die Kosten seines eigenen Ports dazu (hier SW2: 19 bis zur Root). Die Root Bridge selbst schickt 0.'},
+  {k:'br',n:'Bridge ID',s:'Bridge ID',b:8,h:'80 01 00 0a f3 b1 2c 00',v:'Priorität 32769 (32768 + VLAN 1), MAC 000a.f3b1.2c00',t:'Die Bridge ID des Switches, der die BPDU gerade sendet. Bei Gleichstand der Kosten entscheidet die niedrigere Sender-Bridge-ID über den Root Port.'},
+  {k:'port',n:'Port ID',s:'Port',b:2,h:'80 02',v:'0x8002 = 128.2 (Priorität 128, Port 2)',t:'Port-Priorität (Standard 128) und Port-Nummer des Sende-Ports. Letzter Tie-Breaker, z. B. wenn zwei Kabel zum selben Switch gehen. Entspricht „Prio.Nbr“ in show spanning-tree.'},
+  {k:'age',n:'Message Age',s:'Age',b:2,h:'01 00',v:'0x0100 = 1 s',t:'Wie „alt“ die Information der Root schon ist. Jeder Switch erhöht den Wert um 1 s. Angaben in 1/256 Sekunden: 0x0100 = 256/256 = 1 s.'},
+  {k:'max',n:'Max Age',s:'Max',b:2,h:'14 00',v:'0x1400 = 20 s',t:'Kommt 20 s lang keine neue BPDU, verwirft der Switch die gespeicherte Information und berechnet neu (STP-Ausfallzeit!).'},
+  {k:'hello',n:'Hello Time',s:'Hello',b:2,h:'02 00',v:'0x0200 = 2 s',t:'Abstand, in dem die Root Bridge BPDUs schickt.'},
+  {k:'fwd',n:'Forward Delay',s:'FwdDly',b:2,h:'0f 00',v:'0x0f00 = 15 s',t:'Dauer von Listening und von Learning – je 15 s. Deshalb braucht ein STP-Port 30 s bis Forwarding.'}
+ ];
+ var E=[
+  {n:'Ziel-MAC',b:6,c:'#cfd8dc',v:'01:80:c2:00:00:00',t:'Multicast-Adresse für Spanning Tree. Switches leiten diese Adresse nicht weiter, sondern verarbeiten den Frame selbst.'},
+  {n:'Quell-MAC',b:6,c:'#cfd8dc',v:'00:0a:f3:b1:2c:02',t:'MAC-Adresse des sendenden Ports (nicht die Bridge-MAC).'},
+  {n:'Länge',b:2,c:'#e0e0e0',v:'0x0026 = 38 Byte',t:'Kein EtherType, sondern die Länge der Daten (IEEE 802.3): 3 Byte LLC + 35 Byte BPDU = 38.'},
+  {n:'LLC',b:3,c:'#e0e0e0',v:'42 42 03',t:'DSAP 0x42 / SSAP 0x42 = Spanning Tree, Control 0x03.'},
+  {n:'BPDU',b:35,c:'#a5d6a7',v:'35 Byte',t:'Die eigentliche BPDU – Felder siehe unten.'},
+  {n:'Pad + FCS',b:12,c:'#eceff1',v:'Auffüllen + Prüfsumme',t:'Der Frame wird auf die Mindestlänge von 64 Byte aufgefüllt, am Ende steht die 4-Byte-Prüfsumme (FCS).'}
+ ];
+ var $=function(i){return document.getElementById(i);};
+ function det(n,b,v,t){$('bpdet').innerHTML='<h3>'+n+' <small style="font-weight:400;color:var(--mute)">('+b+' Byte)</small></h3><div class="v">'+v+'</div><p>'+t+'</p>';}
+ $('bpeth').innerHTML=E.map(function(e,i){return'<button type="button" data-e="'+i+'" style="flex:'+e.b+';background:'+e.c+'">'+e.n+'<small>'+e.b+' B</small></button>';}).join('');
+ $('bprow').innerHTML=F.map(function(f,i){return'<button type="button" data-f="'+i+'" title="'+f.n+'" style="flex:'+f.b+';background:'+C[f.k]+'">'+f.s+'<small>'+f.b+' B</small></button>';}).join('');
+ $('bphex').innerHTML=F.map(function(f,i){return'<span data-f="'+i+'" style="background:'+C[f.k]+'">'+f.h+'</span>';}).join(' ');
+ function pick(i){var f=F[i];det(f.n,f.b,f.v,f.t);document.querySelectorAll('#bprow button,#bphex span,#bpeth button').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-f')===String(i));});}
+ document.querySelectorAll('#bprow button,#bphex span').forEach(function(x){x.onclick=function(){pick(+x.getAttribute('data-f'));};});
+ document.querySelectorAll('#bpeth button').forEach(function(x){x.onclick=function(){var e=E[+x.getAttribute('data-e')];det(e.n,e.b,e.v,e.t);document.querySelectorAll('#bprow button,#bphex span,#bpeth button').forEach(function(y){y.classList.toggle('on',y===x);});};});
+ pick(4);
+})();
+</script>
 <h2 class="part" id="root-bridge-show">Root Bridge aus show spanning-tree erkennen</h2>
 <section class="rules rootq" id="rootq">
  <h2>Welcher Switch ist die Root Bridge?</h2>
