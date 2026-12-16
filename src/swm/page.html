@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Store-and-Forward und Cut-Through</title>
+<style>
+/*BASECSS*/
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.mgrid .card h3{margin-top:0}
+.mtag{display:inline-block;font:600 12px var(--ui);letter-spacing:.4px;color:#fff;padding:2px 8px;border-radius:3px;margin-bottom:6px}
+.c-sf{background:#1565c0}.c-ff{background:#e65100}.c-fr{background:#7b1fa2}
+.cmp{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+.cmp th,.cmp td{border:1px solid #cfd8dc;padding:6px 8px;text-align:left;vertical-align:top}
+.cmp th{background:var(--soft);font:600 14px var(--ui)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:6px 0 10px}
+.ctrl select,.ctrl input{padding:7px 8px;border:1.5px solid #90a4ae;border-radius:4px;font:500 15px var(--body)}
+#aSvg{overflow-x:auto}#anim svg{width:100%;min-width:660px;height:auto;display:block}
+.anres{list-style:none;padding:0;margin:8px 0 0;font-size:15px}
+.anres li{margin:4px 0;padding:6px 10px;border-radius:4px;background:var(--soft)}
+.calc table{border-collapse:collapse;font-size:15px;margin-top:6px;min-width:min(100%,560px)}
+.calc td,.calc th{border:1px solid #cfd8dc;padding:6px 10px;text-align:left}
+.calc th{background:var(--soft);font:600 14px var(--ui)}
+.calc td.n{font-family:var(--mono);text-align:right;white-space:nowrap}#cOut{overflow-x:auto}
+.formula{font:14px var(--mono);background:var(--soft);padding:8px 12px;border-radius:4px;margin:10px 0;white-space:pre-wrap}
+.tk{border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:0 0 14px}
+.tk h3{margin:0 0 6px;font:600 17px var(--ui)}
+.tk .code{font:600 13px var(--mono);color:var(--mute);float:right}
+.tk ol{margin:6px 0;padding-left:22px}
+.tk li{margin:8px 0}
+.tk select,.tk input{padding:5px 7px;border:1.5px solid #90a4ae;border-radius:4px;font:500 15px var(--body);margin-left:6px}
+.tk input{width:7.5em;font-family:var(--mono)}
+.tk .ok{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok)}.tk .no{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
+.tk .res{font-weight:600;margin:6px 0}
+.tk .sol{display:none;background:var(--soft);border-radius:4px;padding:8px 12px;margin-top:8px;font-size:15px}
+.tk .sol.open{display:block}
+.tk .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.given{font-size:15px;background:#fffde7;border-left:4px solid #fbc02d;padding:6px 10px;margin:4px 0 8px}
+@media print{.noprint,.genbar,.jumps{display:none}.tk{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main class="vmain">
+<h1>Store-and-Forward und Cut-Through</h1>
+<p class="sub">Wann schickt ein Switch einen Frame weiter – erst wenn er ihn ganz hat oder schon, sobald er weiß, wohin? Davon hängen Verzögerung (Latenz) und Fehlerprüfung ab.</p>
+<nav class="jumps" aria-label="Abschnitte"><a href="#verfahren">Die drei Verfahren</a><a href="#animation">▶ Animation</a><a href="#rechner">Latenz-Rechner</a><a href="#regeln">Regelwerk</a><a href="#uebungen">Übungen</a><a href="#generator">🎲 Zufallsgenerator</a></nav>
+
+<h2 class="part" id="verfahren">Die drei Verfahren</h2>
+<div class="mgrid">
+ <div class="card"><span class="mtag c-sf">Store-and-Forward</span><h3>Erst ganz empfangen, dann senden</h3><ul>
+  <li>Der Switch speichert den <b>ganzen Frame</b> im Puffer.</li>
+  <li>Er prüft die <b>FCS</b> (Prüfsumme). Ist sie falsch, wird der Frame <b>verworfen</b>.</li>
+  <li>Erst dann sendet er weiter.</li>
+  <li>Verzögerung hängt von der <b>Frame-Größe</b> ab.</li>
+  <li>Standard bei Cisco-Catalyst-Switches.</li></ul></div>
+ <div class="card"><span class="mtag c-ff">Cut-Through: Fast-Forward</span><h3>Senden, sobald das Ziel bekannt ist</h3><ul>
+  <li>Der Switch liest nur die <b>Ziel-MAC</b> (die ersten <b>6 Byte</b>) und sendet sofort los.</li>
+  <li>Der Rest des Frames läuft „durch“ den Switch.</li>
+  <li><b>Kleinste Verzögerung</b>, immer gleich – egal wie groß der Frame ist.</li>
+  <li>Keine Fehlerprüfung: <b>fehlerhafte Frames</b> und Kollisionsreste werden weitergeleitet.</li></ul></div>
+ <div class="card"><span class="mtag c-fr">Cut-Through: Fragment-Free</span><h3>Die ersten 64 Byte abwarten</h3><ul>
+  <li>Der Switch wartet, bis <b>64 Byte</b> angekommen sind, dann sendet er.</li>
+  <li>Grund: Kollisionen passieren in den ersten 64 Byte. Frames, die kürzer sind (<b>Runts, Kollisionsfragmente</b>), werden verworfen.</li>
+  <li>Ein FCS-Fehler weiter hinten wird <b>nicht</b> erkannt.</li>
+  <li>Kompromiss aus Geschwindigkeit und Prüfung.</li></ul></div>
+</div>
+<table class="cmp">
+ <tr><th></th><th>Store-and-Forward</th><th>Fast-Forward</th><th>Fragment-Free</th></tr>
+ <tr><td>Sendet nach …</td><td>dem ganzen Frame</td><td>6 Byte (Ziel-MAC)</td><td>64 Byte</td></tr>
+ <tr><td>Verzögerung</td><td>groß, wächst mit der Frame-Größe</td><td>am kleinsten, konstant</td><td>klein, konstant</td></tr>
+ <tr><td>FCS-Fehler</td><td>✓ wird verworfen</td><td>✗ wird weitergeleitet</td><td>✗ wird weitergeleitet</td></tr>
+ <tr><td>Kollisionsfragment (&lt; 64 Byte)</td><td>✓ wird verworfen</td><td>✗ wird weitergeleitet</td><td>✓ wird verworfen</td></tr>
+ <tr><td>Ports mit verschiedener Geschwindigkeit</td><td>✓ möglich</td><td>✗ nicht möglich</td><td>✗ nicht möglich</td></tr>
+</table>
+
+<h2 class="part" id="animation">▶ Animation</h2>
+<div class="card" id="anim">
+ <p class="hint" style="margin-top:0">Derselbe Frame kommt bei drei Switches gleichzeitig an. Oben (hell) siehst du, wie viel schon <b>empfangen</b> ist, darunter (kräftig), wann der Switch zu <b>senden</b> beginnt.</p>
+ <div class="ctrl"><label>Frame <select id="aSize"><option value="64">64 Byte (kleinster Frame)</option><option value="512" selected>512 Byte</option><option value="1518">1518 Byte (größter Frame)</option></select></label>
+ <label>Fehler <select id="aErr"><option value="ok">kein Fehler</option><option value="fcs">FCS falsch (Bitfehler)</option><option value="runt">Kollisionsfragment (40 Byte)</option></select></label>
+ <button class="btn" id="aGo" type="button">▶ Abspielen</button></div>
+ <div id="aSvg"></div>
+ <ul class="anres" id="aRes"></ul>
+</div>
+
+<h2 class="part" id="rechner">Latenz-Rechner</h2>
+<div class="card calc">
+ <p class="hint" style="margin-top:0">Latenz = Zeit, bis der Switch genug Byte empfangen hat, um zu senden. Präambel und Verarbeitungszeit lassen wir weg.</p>
+ <div class="formula">Zeit = Anzahl Bit / Übertragungsrate
+1 Byte = 8 Bit   ·   100 Mbit/s = 100 Bit pro µs   ·   1 Gbit/s = 1000 Bit pro µs</div>
+ <div class="ctrl"><label>Frame-Größe <input id="cSize" type="number" min="64" max="1518" value="1518" style="width:6em"> Byte</label>
+ <label>Geschwindigkeit <select id="cR"><option value="10">10 Mbit/s</option><option value="100" selected>100 Mbit/s</option><option value="1000">1 Gbit/s</option><option value="10000">10 Gbit/s</option></select></label>
+ <label>Switches am Weg <select id="cN"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label></div>
+ <div id="cOut"></div>
+</div>
+
+<h2 class="part" id="regeln">Regelwerk</h2>
+<div class="rules">
+ <div class="card"><h3>Wie viel muss der Switch haben?</h3><ul>
+  <li><b>Store-and-Forward:</b> den ganzen Frame (64–1518 Byte).</li>
+  <li><b>Fast-Forward:</b> 6 Byte – die Ziel-MAC steht ganz vorne.</li>
+  <li><b>Fragment-Free:</b> 64 Byte – die Mindestgröße eines Frames.</li>
+  <li>Latenz = diese Byte × 8 / Übertragungsrate.</li></ul></div>
+ <div class="card"><h3>Was passiert mit Fehlern?</h3><ul>
+  <li><b>FCS falsch:</b> nur Store-and-Forward merkt es, denn die FCS steht ganz am Ende.</li>
+  <li><b>Kollisionsfragment</b> (kürzer als 64 Byte): Store-and-Forward und Fragment-Free verwerfen es.</li>
+  <li>Fast-Forward leitet beides weiter – der Empfänger muss den Fehler selbst erkennen.</li></ul></div>
+ <div class="card"><h3>Mehrere Switches hintereinander</h3><ul>
+  <li><b>Store-and-Forward:</b> Jeder Switch wartet den ganzen Frame ab. Bei n Switches wird der Frame (n + 1)-mal komplett übertragen.</li>
+  <li><b>Cut-Through:</b> Der Frame wird nur einmal komplett übertragen, jeder Switch fügt nur seine kurze Wartezeit (6 bzw. 64 Byte) dazu.</li></ul></div>
+ <div class="card"><h3>Wann welches Verfahren?</h3><ul>
+  <li>Verschiedene Port-Geschwindigkeiten (z. B. 100 Mbit/s → 1 Gbit/s) brauchen <b>Store-and-Forward</b>: Der schnellere Port würde sonst „leerlaufen“.</li>
+  <li>Auch QoS und ACLs auf dem Switch brauchen meist den ganzen Frame.</li>
+  <li><b>Cut-Through</b> lohnt sich, wo jede Mikrosekunde zählt: Rechenzentren, Börsenhandel, Storage-Netze.</li></ul></div>
+</div>
+
+<h2 class="part" id="uebungen">Übungen</h2>
+<p class="sub">Trag die Antworten ein und klicke auf „Prüfen“. Zeiten in Mikrosekunden (µs), Komma oder Punkt sind egal.</p>
+<div id="tasks"></div>
+
+<h2 class="part" id="generator">🎲 Zufallsgenerator</h2>
+<p class="sub">Jede Aufgabe hat eine Nummer. Mit der Nummer bekommt jede Schülerin und jeder Schüler genau dieselbe Aufgabe.</p>
+<div class="genbar"><label for="glvl">Stufe</label><select id="glvl"><option value="L">Leicht (weiterleiten oder verwerfen?)</option><option value="M" selected>Mittel (Latenz an einem Switch)</option><option value="S">Schwer (mehrere Switches)</option></select>
+<button class="btn" id="gnew" type="button">Neue Aufgabe</button><label for="gcode">Nummer</label><input id="gcode" size="8" placeholder="M-123" autocomplete="off"><button class="btn ghost" id="gload" type="button">Laden</button><span id="gmsg" class="err"></span></div>
+<div id="gout"></div>
+</main>
+<script>
+/*SWMJS*/
+</script>
+<script>
+(function(){
+'use strict';
+var S=window.SWM,$=function(i){return document.getElementById(i);},reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var COL={sf:'#1565c0',ff:'#e65100',fr:'#7b1fa2'},KEYS=['sf','ff','fr'];
+function fmt(x){var s=(Math.round(x*1000)/1000).toString();return s.replace('.',',');}
+function num(v){v=String(v).trim().replace(/\s|µs/g,'').replace(',','.');return v===''||isNaN(+v)?null:+v;}
+function near(x,v){return x!==null&&Math.abs(x-v)<=Math.max(0.0015,Math.abs(v)*0.005);}
+
+/* ---------- Animation ---------- */
+var raf=null;
+function aDraw(t){
+  var err=$('aErr').value,L=err==='runt'?40:+$('aSize').value,total=2*Math.max(L,64),W=900,x0=245,x1=W-20,sx=function(b){return x0+(x1-x0)*b/total;};
+  var h='<svg viewBox="0 0 '+W+' 300" role="img" aria-label="Zeitverlauf der drei Verfahren">';
+  h+='<text x="'+x0+'" y="18" font-size="13" fill="#546e7a">Zeit →  (gemessen in empfangenen Byte)</text>';
+  KEYS.forEach(function(k,i){
+    var y=40+i*88,c=COL[k],th=S.th(k,L),ok=S.fwd(k,err),rx=Math.min(t,L);
+    h+='<text x="10" y="'+(y+14)+'" font-size="15" font-weight="700" fill="'+c+'">'+S.M[k].short+'</text>';
+    h+='<text x="10" y="'+(y+34)+'" font-size="12" fill="#546e7a">'+(k==='sf'?'wartet auf den ganzen Frame':k==='ff'?'wartet auf 6 Byte':'wartet auf 64 Byte')+'</text>';
+    h+='<text x="'+(x0-8)+'" y="'+(y+14)+'" font-size="11" text-anchor="end" fill="#546e7a">empfängt</text><text x="'+(x0-8)+'" y="'+(y+42)+'" font-size="11" text-anchor="end" fill="#546e7a">sendet</text>';
+    h+='<rect x="'+x0+'" y="'+y+'" width="'+(sx(L)-x0)+'" height="20" fill="none" stroke="#cfd8dc" stroke-dasharray="3 3"/>';
+    h+='<rect x="'+x0+'" y="'+y+'" width="'+(sx(rx)-x0)+'" height="20" fill="'+c+'" opacity=".3"/>';
+    if(err==='fcs'&&t>=L-4)h+='<rect x="'+sx(L-4)+'" y="'+y+'" width="'+Math.max(3,sx(L)-sx(L-4))+'" height="20" fill="#c62828"/>';
+    var thx=sx(Math.min(th,L));h+='<line x1="'+thx+'" y1="'+(y-4)+'" x2="'+thx+'" y2="'+(y+52)+'" stroke="'+c+'" stroke-dasharray="2 3"/>';
+    if(ok){if(t>th){var e=Math.min(t,th+L);h+='<rect x="'+sx(th)+'" y="'+(y+28)+'" width="'+(sx(e)-sx(th))+'" height="20" fill="'+c+'"/>';
+        if(err==='fcs'&&t>=th+L-4)h+='<rect x="'+sx(th+L-4)+'" y="'+(y+28)+'" width="'+Math.max(3,sx(th+L)-sx(th+L-4))+'" height="20" fill="#c62828"/>';
+        if(err!=='ok'&&t>=th+L)h+='<text x="'+(sx(th+L)+6)+'" y="'+(y+43)+'" font-size="13" font-weight="700" fill="#c62828">⚠ fehlerhaft weitergeleitet</text>';}}
+    else if(t>=L)h+='<text x="'+(sx(L)+8)+'" y="'+(y+43)+'" font-size="14" font-weight="700" fill="#c62828">✗ verworfen ('+(err==='runt'?'kürzer als 64 Byte':'FCS falsch')+')</text>';
+  });
+  h+='<line x1="'+sx(Math.min(t,total))+'" y1="28" x2="'+sx(Math.min(t,total))+'" y2="296" stroke="#1c2b33" stroke-width="1.5"/></svg>';
+  $('aSvg').innerHTML=h;
+  if(t>=total){$('aRes').innerHTML=KEYS.map(function(k){var ok=S.fwd(k,err);return'<li><b style="color:'+COL[k]+'">'+S.M[k].short+':</b> '+(ok?'beginnt nach <b>'+S.th(k,L)+' Byte</b> zu senden'+(err==='ok'?'.':' – der Fehler geht mit hinaus.'):'<b style="color:#c62828">verwirft den Frame</b> – '+(err==='runt'?'er ist kürzer als 64 Byte (Kollisionsrest).':'die Prüfsumme am Ende stimmt nicht.'))+'</li>';}).join('');}
+}
+function aPlay(){cancelAnimationFrame(raf);$('aRes').innerHTML='';var err=$('aErr').value,L=err==='runt'?40:+$('aSize').value,total=2*Math.max(L,64);
+  if(reduce){aDraw(total);return;}var t0=null;(function f(ts){if(t0===null)t0=ts;var t=total*Math.min(1,(ts-t0)/4500);aDraw(t);if(t<total)raf=requestAnimationFrame(f);})(performance.now());}
+$('aGo').onclick=aPlay;$('aSize').onchange=$('aErr').onchange=function(){cancelAnimationFrame(raf);var err=$('aErr').value,L=err==='runt'?40:+$('aSize').value;aDraw(2*Math.max(L,64));};
+aDraw(2*512);
+
+/* ---------- Rechner ---------- */
+function calc(){var L=Math.max(64,Math.min(1518,Math.round(+$('cSize').value||64))),R=+$('cR').value,n=+$('cN').value;
+  var row=function(k){var b=S.th(k,L);return'<tr><td><b style="color:'+COL[k]+'">'+S.M[k].short+'</b></td><td class="n">'+b+' Byte = '+b*8+' Bit</td><td class="n">'+fmt(S.us(b,R))+' µs</td><td class="n">'+fmt(S.us(L+n*b,R))+' µs</td></tr>';};
+  $('cOut').innerHTML='<table><tr><th>Verfahren</th><th>wartet auf</th><th>Latenz pro Switch</th><th>Gesamtzeit über '+n+' Switch'+(n>1?'es':'')+'</th></tr>'+KEYS.map(row).join('')+'</table>'+
+  '<div class="formula">Gesamtzeit = einmal den ganzen Frame senden + je Switch die Wartezeit\nStore-and-Forward: '+L+' Byte + '+n+' × '+L+' Byte = '+(n+1)*L+' Byte → '+fmt(S.us((n+1)*L,R))+' µs\nFast-Forward:      '+L+' Byte + '+n+' × 6 Byte = '+(L+6*n)+' Byte → '+fmt(S.us(L+6*n,R))+' µs</div>';}
+['cSize','cR','cN'].forEach(function(i){$(i).oninput=calc;$(i).onchange=calc;});calc();
+
+/* ---------- Aufgaben ---------- */
+var ERR={ok:'fehlerfrei',fcs:'FCS falsch (Bitfehler)',runt:'Kollisionsfragment'};
+var LOPT=[['6','sendet nach 6 Byte'],['64','sendet nach 64 Byte'],['all','sendet nach dem ganzen Frame'],['x-fcs','verwirft – FCS falsch'],['x-runt','verwirft – zu kurz (< 64 Byte)']];
+function lKey(it){return it.fwd?(it.m==='sf'?'all':String(it.th)):'x-'+it.why;}
+function rateTxt(R){return R>=1000?R/1000+' Gbit/s':R+' Mbit/s';}
+function taskHTML(T,id){
+  var h='<div class="tk" id="'+id+'"><span class="code">Nr. '+T.code+'</span>';
+  if(T.level==='L'){h+='<h3>Weiterleiten oder verwerfen?</h3><p style="margin:0">Was macht der Switch mit dem Frame? Wähle für jeden Fall aus.</p><ol>'+T.items.map(function(it,i){return'<li><b>'+S.M[it.m].name+'</b>, Frame mit '+it.size+' Byte, '+ERR[it.err]+':<select data-q="'+i+'"><option value="">– wählen –</option>'+LOPT.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>';}).join('')+'</select></li>';}).join('')+'</ol>';}
+  else if(T.level==='M'){h+='<h3>Latenz an einem Switch</h3><div class="given">Ein Frame mit <b>'+T.size+' Byte</b> kommt mit <b>'+rateTxt(T.R)+'</b> an einem Switch an.</div><ol>'+
+    '<li>Wie lange dauert es, bis der Switch mit <b>'+S.M[T.m].name+'</b> zu senden beginnt?<input data-q="a" inputmode="decimal"> µs</li>'+
+    '<li>Wie lange wäre es mit <b>'+S.M[T.other].name+'</b>?<input data-q="b" inputmode="decimal"> µs</li></ol>';}
+  else{h+='<h3>Über mehrere Switches</h3><div class="given">PC A schickt einen Frame mit <b>'+T.size+' Byte</b> an PC B. Dazwischen liegen <b>'+T.n+' Switches</b>, alle Leitungen haben <b>'+rateTxt(T.R)+'</b>. Wie lange dauert es vom ersten gesendeten Bit bei PC A, bis PC B den Frame <b>komplett</b> hat? (Laufzeit auf dem Kabel und Verarbeitung vernachlässigen)</div><ol>'+
+    '<li>Alle Switches arbeiten mit <b>Store-and-Forward</b>:<input data-q="sf" inputmode="decimal"> µs</li>'+
+    '<li>Alle Switches arbeiten mit <b>'+S.M[T.ct].name+'</b>:<input data-q="cut" inputmode="decimal"> µs</li></ol>';}
+  h+='<div class="row noprint"><button class="btn" type="button" data-chk="'+id+'">Prüfen</button><button class="btn ghost" type="button" data-sol="'+id+'">Lösung</button></div><div class="res"></div><div class="sol">'+solHTML(T)+'</div></div>';
+  return h;}
+function solHTML(T){
+  if(T.level==='L')return'<ol style="margin:0">'+T.items.map(function(it){var k=lKey(it);return'<li>'+LOPT.filter(function(o){return o[0]===k;})[0][1]+(it.fwd&&it.m==='sf'?' ('+it.size+' Byte)':'')+'. '+(it.fwd?(it.err==='ok'?'':'Der Fehler wird nicht erkannt – '+S.M[it.m].short+' prüft '+(it.err==='fcs'?'die FCS am Ende':'die Länge')+' nicht.'):(it.why==='fcs'?'Store-and-Forward prüft die FCS am Ende.':'Der Frame endet vor Byte 64.'))+'</li>';}).join('')+'</ol>';
+  if(T.level==='M'){var b1=S.th(T.m,T.size),b2=S.th(T.other,T.size);return'1. '+b1+' Byte × 8 = '+b1*8+' Bit; '+b1*8+' Bit / '+T.R+' Bit pro µs = <b>'+fmt(T.a)+' µs</b><br>2. '+b2+' Byte × 8 = '+b2*8+' Bit; '+b2*8+' Bit / '+T.R+' Bit pro µs = <b>'+fmt(T.b)+' µs</b>';}
+  var t=S.th(T.ct,T.size);return'Einmal den Frame übertragen: '+T.size+' × 8 / '+T.R+' = '+fmt(T.ser)+' µs<br>1. Store-and-Forward: '+(T.n+1)+' × '+fmt(T.ser)+' µs = <b>'+fmt(T.sf)+' µs</b> (jeder der '+T.n+' Switches wartet den ganzen Frame ab)<br>2. '+S.M[T.ct].short+': '+fmt(T.ser)+' µs + '+T.n+' × '+t+' Byte × 8 / '+T.R+' = <b>'+fmt(T.cut)+' µs</b><br>Cut-Through ist hier um '+fmt(T.diff)+' µs schneller.';}
+function check(T,box){var good=0,all=0;
+  box.querySelectorAll('[data-q]').forEach(function(el){var q=el.getAttribute('data-q'),ok;all++;
+    if(T.level==='L'){var it=T.items[+q],k=lKey(it);ok=el.value===k||(it.fwd&&it.size===64&&(el.value==='64'||el.value==='all'));}else ok=near(num(el.value),T[q]);
+    el.classList.toggle('ok',ok);el.classList.toggle('no',!ok);if(ok)good++;});
+  box.querySelector('.res').innerHTML=good===all?'<span style="color:var(--ok)">✓ Alles richtig!</span>':'<span style="color:var(--bad)">'+good+' von '+all+' richtig.</span>';}
+var REG={};
+function mount(host,T,id){REG[id]=T;host.insertAdjacentHTML('beforeend',taskHTML(T,id));}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-chk],[data-sol]');if(!b)return;var id=b.getAttribute('data-chk')||b.getAttribute('data-sol'),box=$(id);
+  if(b.hasAttribute('data-chk'))check(REG[id],box);else box.querySelector('.sol').classList.toggle('open');});
+['L-11','L-27','M-14','M-38','M-52','S-9','S-23','S-61'].forEach(function(c,i){var p=c.split('-');mount($('tasks'),S.makeTask(+p[1],p[0]),'t'+i);});
+var gn=0;
+function gshow(T){$('gout').innerHTML='';$('gmsg').textContent='';$('gcode').value=T.code;mount($('gout'),T,'g'+(gn++));}
+$('gnew').onclick=function(){gshow(S.makeTask(1+Math.floor(Math.random()*9999),$('glvl').value));};
+$('glvl').onchange=$('gnew').onclick;
+$('gload').onclick=function(){var m=/^\s*([LMS])\s*-\s*(\d{1,6})\s*$/i.exec($('gcode').value);if(!m){$('gmsg').textContent='Nummer im Format M-123 eingeben.';return;}$('glvl').value=m[1].toUpperCase();gshow(S.makeTask(+m[2],m[1]));};
+$('gcode').onkeydown=function(e){if(e.key==='Enter')$('gload').click();};
+$('gnew').onclick();
+})();
+</script>
+</body>
+</html>

@@ -47,6 +47,8 @@ AREAS = [
           'text': 'Hub, Switch oder Router – wer trennt was? Domains im Netzplan einkreisen, mit 18 Übungen und Zufallsgenerator.'},
          {'slug': 'ethernet-switching', 'title': 'Ethernet und Switching', 'tool': 'ethernet-switching',
           'text': 'Ethernet-Frame, MAC-Adressen und MAC-Learning: Frames senden, ARP mitspielen, Switch-Tabellen beobachten – mit Übungen.'},
+         {'slug': 'switching-methoden', 'title': 'Store-and-Forward und Cut-Through', 'tool': 'switching-methoden',
+          'text': 'Wann schickt der Switch den Frame weiter? Store-and-Forward, Fast-Forward und Fragment-Free als Animation, Latenz-Rechner, Fehlerframes – mit Übungen und Zufallsgenerator.'},
          {'slug': 'arp-grundlagen', 'title': 'ARP – wie es funktioniert', 'tool': 'arp-grundlagen',
           'text': 'IP → MAC auflösen: ARP-Request (Broadcast) und Reply (Unicast) als Animation, ARP-Cache, Gateway-MAC bei fremden Netzen, Gratuitous ARP und NDP bei IPv6 – mit Quiz und Übungen.'},
          {'slug': 'cisco-cli', 'title': 'Cisco CLI: Modi, Shortcuts und Speicher', 'tool': 'cisco-cli',

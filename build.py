@@ -110,7 +110,7 @@ def page(title, depth, desc, body, active=''):
 # Eindeutige Themen-Kürzel für Beispielnummern (z. B. VLN-M-305)
 TAGS = {
     'cisco-cli': 'CLI', 'troubleshooting': 'TRB', 'zahlensysteme': 'ZAH', 'ip-grundlagen': 'IPG', 'ipv6-adressierung': 'IP6', 'port-security': 'PSE', 'netzadresse': 'NET', 'osi-modell': 'OSI', 'verkabelung': 'KAB', 'tcp-udp': 'TUP',
-    'subnetting': 'SUB', 'supernetting': 'SUP', 'collision-broadcast-domains': 'DOM',
+    'subnetting': 'SUB', 'supernetting': 'SUP', 'collision-broadcast-domains': 'DOM', 'switching-methoden': 'SWM',
     'ethernet-switching': 'ETH', 'spanning-tree': 'STP', 'vlan': 'VLN', 'etherchannel': 'ECH',
     'cdp': 'CDP', 'layer-3-switching': 'L3S', 'show-ip-route': 'RTB', 'inter-vlan-routing': 'IVR',
     'statisches-routing': 'STR', 'rip': 'RIP', 'routing-schleifen': 'LOP', 'eigrp': 'EIG', 'ospf-1': 'OS1',
@@ -130,7 +130,7 @@ def has_generator(tool):
 
 
 # Seiten mit Netzplänen bekommen die Zoom-Leiste (static/zoom.js)
-ZOOM_TOOLS = {'troubleshooting-statisch', 'troubleshooting-rip', 'troubleshooting-ospf', 'spanning-tree', 'vlan', 'inter-vlan-routing', 'collision-broadcast-domains', 'statisches-routing', 'rip', 'ethernet-switching', 'dhcp', 'routing-schleifen', 'layer-3-switching', 'cdp', 'ospf-1', 'ospf-2', 'ospf-3', 'eigrp', 'dhcp-starvation', 'rogue-dhcp', 'arp-spoofing', 'hsrp-hijacking', 'vtp-dtp-hijacking', 'show-ip-route', 'pat', 'static-nat', 'netzadresse', 'ip-grundlagen', 'zahlensysteme', 'hsrp-vrrp', 'etherchannel', 'standard-acl', 'extended-acl'}
+ZOOM_TOOLS = {'switching-methoden', 'troubleshooting-statisch', 'troubleshooting-rip', 'troubleshooting-ospf', 'spanning-tree', 'vlan', 'inter-vlan-routing', 'collision-broadcast-domains', 'statisches-routing', 'rip', 'ethernet-switching', 'dhcp', 'routing-schleifen', 'layer-3-switching', 'cdp', 'ospf-1', 'ospf-2', 'ospf-3', 'eigrp', 'dhcp-starvation', 'rogue-dhcp', 'arp-spoofing', 'hsrp-hijacking', 'vtp-dtp-hijacking', 'show-ip-route', 'pat', 'static-nat', 'netzadresse', 'ip-grundlagen', 'zahlensysteme', 'hsrp-vrrp', 'etherchannel', 'standard-acl', 'extended-acl'}
 
 
 def build_tool(area, topic, depth):
