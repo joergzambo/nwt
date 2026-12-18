@@ -66,6 +66,8 @@ AREAS = [
           'text': 'Access- und Trunk-Ports, 802.1Q-Tags und native VLAN – zum Ausprobieren, mit 30 Übungen und Zufallsgenerator.'},
          {'slug': 'etherchannel', 'title': 'EtherChannel: LACP und PAgP', 'tool': 'etherchannel',
           'text': 'Mehrere Kabel zu einem Port-Channel bündeln: Animation, welche Modi zusammenpassen, Voraussetzungen, show etherchannel summary – mit Übungen und Zufallsgenerator.'},
+         {'slug': 'vxlan', 'title': 'VXLAN', 'tool': 'vxlan',
+          'text': 'Layer 2 über ein geroutetes Leaf-Spine-Netz: VNI, VTEP, das VXLAN-Paket, Broadcasts per Ingress Replication und Nexus-Konfiguration – mit Animation, Übungen und Zufallsgenerator.'},
          {'slug': 'vtp-dtp', 'title': 'VTP und DTP', 'tool': 'vtp-dtp',
           'text': 'VLAN-Datenbank automatisch verteilen (VTP) samt der Revisions-Falle und Trunks automatisch aushandeln (DTP) – mit interaktiver Tabelle, Übungen und Zufallsgenerator.'},
          {'slug': 'cdp', 'title': 'CDP – Nachbarn erkennen', 'tool': 'cdp',

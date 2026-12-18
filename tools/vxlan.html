@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VXLAN</title>
+<style>
+
+:root{
+  /* AECP-Stil: weiß, schwarz, Belgrano/Bitter/Open Sans; VLAN-Farben tragen Bedeutung */
+  --ink:#1c2b33; --mute:#546e7a; --line:#e3e1e8; --soft:#f3f5f7; --ok:#2e7d32; --bad:#c62828; --warn:#e65100; --accent:#61a229;
+  --head:"Belgrano",Georgia,serif; --ui:"Bitter",Georgia,serif; --body:"Open Sans","Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 var(--body)}
+.vmain{max-width:980px;margin:0 auto;padding:24px 20px 60px}
+.vmain h1{font:400 clamp(30px,4.5vw,42px)/1.15 var(--head);letter-spacing:.5px;margin:.3em 0 .2em;text-wrap:balance}
+.vmain h2{font:400 26px/1.2 var(--head);letter-spacing:.5px;margin:0 0 .4em;text-wrap:balance}
+.sub{color:var(--mute);max-width:72ch;margin:0 0 14px}
+.jumps{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.jumps a{font:600 15px var(--ui);letter-spacing:.4px;color:#fff;background:var(--ink);padding:8px 14px;border-radius:4px;text-decoration:none}
+.jumps a:hover{background:#000}
+.part{border-top:3px solid var(--ink);margin-top:40px;padding-top:12px}
+.card{border:1px solid var(--line);border-radius:4px;background:#fff;padding:18px 20px;margin:14px 0}
+svg{width:100%;height:auto;display:block;background:#fbfcfd;border:1px solid var(--line);border-radius:4px}
+button,select,input{font:600 15px var(--ui);letter-spacing:.3px}
+.btn{padding:9px 16px;border-radius:4px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+.btn:hover{background:#000}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.ghost:hover{background:var(--soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Schritt-Animation */
+.sbgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:760px){.sbgrid{grid-template-columns:1fr}}
+.cfg{background:var(--soft);border-radius:4px;padding:10px 14px;font-size:14px}
+.cfg h3{font:600 15px var(--ui);margin:0 0 6px}
+.cfg label{margin-right:12px;white-space:nowrap}
+.cfg select{font:500 14px var(--body);padding:2px 4px}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.result{margin-top:10px;font-size:15px;min-height:1.6em}
+.frames{margin-top:12px;font:13px var(--mono)}
+.frame{display:flex;flex-wrap:wrap;margin:6px 0;align-items:stretch}
+.frame span{border:1.5px solid var(--ink);border-right:0;padding:5px 8px;background:#fff;white-space:nowrap}
+.frame span:last-child{border-right:1.5px solid var(--ink)}
+.frame .ftag{background:#fff8e1;font-weight:700}
+.frame .ftag.none{background:var(--soft);color:var(--mute);border-style:dashed;font-weight:400}
+.frame b{font-family:var(--body)}
+.flab{font:600 14px var(--ui);margin-top:8px}
+
+/* Regelwerk */
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.rules{grid-template-columns:1fr}}
+.rules .card{margin:0}
+.rules h3{font:400 19px var(--head);margin:0 0 6px}
+.rules ul{margin:0;padding-left:20px}
+.rules li{margin:3px 0}
+code,pre{font-family:var(--mono);font-size:13.5px}
+pre.cli{background:#1c2b33;color:#e6edf2;border-radius:4px;padding:10px 12px;margin:8px 0 0;overflow-x:auto;line-height:1.5}
+.check{background:#fff8e1;border:1px solid #ffe082}
+
+/* Übungen */
+.pager{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:14px 0}
+.pinfo{text-align:center;line-height:1.3}
+.pinfo span{display:block;font-size:13px;color:var(--mute)}
+.toc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.toc button{min-width:36px;padding:4px 0;border:1px solid #cfd8dc;background:#fff;color:var(--ink);border-radius:4px;cursor:pointer;font-size:13px}
+.toc button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toc button.ok{background:#e3f4e6;border-color:#a5d6a7}
+.toc button.on.ok{background:var(--ok);border-color:var(--ok)}
+.task h3{font:400 22px var(--head);margin:0 0 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tag{font:400 12px var(--head);text-transform:uppercase;letter-spacing:1.5px;color:#3d6e14;background:#eef6e6;padding:2px 8px;border-radius:2px}
+.trunks{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px}
+.trunks pre{margin:0}
+.q{margin-top:16px;padding-top:12px;border-top:1px dashed #cfd8dc}
+.q p{margin:0 0 6px;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:6px 10px}
+.opts label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #cfd8dc;border-radius:4px;padding:5px 10px;cursor:pointer;font-size:15px;background:#fff}
+.opts label.right{border-color:var(--ok);background:#e3f4e6}
+.opts label.wrong{border-color:var(--bad);background:#fde3e3}
+.opts label.missed{border-color:var(--ok);border-style:dashed}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.fb{font-weight:600}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+.sol{display:none;margin-top:14px;border-top:2px solid var(--ink);padding-top:12px}
+.sol.open{display:block}
+.sol ul{list-style:none;padding:0;margin:10px 0}
+.sol li{margin:4px 0;padding-left:4px}
+.ans{background:var(--soft);border-left:4px solid var(--accent);padding:8px 12px;margin:8px 0}
+.navrow{display:flex;justify-content:space-between;margin-top:14px;gap:8px}
+.genbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.genbar select,.genbar input{padding:8px;border:1.5px solid #90a4ae;border-radius:4px;font-family:var(--body);font-weight:500}
+.err{color:var(--bad)}
+@media print{.jumps,.pager,.acts,.navrow,.genbar,#sandbox,#generator{display:none!important}.task{display:block!important;break-inside:avoid}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.mgrid .card h3{margin-top:0}
+.term{font:600 14px var(--mono);background:#e8f5e9;color:#1b5e20;padding:1px 6px;border-radius:3px}
+.hdr{display:flex;flex-wrap:wrap;margin:8px 0;gap:0}
+.hdr button{border:1.5px solid var(--ink);margin-right:-1.5px;padding:10px 8px;cursor:pointer;text-align:center;line-height:1.25;font:600 13px var(--body);color:var(--ink);min-width:72px}
+.hdr button small{display:block;font:400 11.5px var(--body);color:#37474f}
+.hdr button[aria-pressed="true"]{box-shadow:inset 0 -5px 0 var(--ink)}
+.h-oe{background:#cfd8dc}.h-oi{background:#bbdefb}.h-ou{background:#c8e6c9}.h-vx{background:#ffe0b2}.h-ie{background:#f3e5f5}.h-pl{background:#fff}
+.fexp{background:var(--soft);border-radius:4px;padding:10px 14px;font-size:15.5px;min-height:3.5em}
+.brace{font:600 13px var(--body);color:var(--mute);margin:-2px 0 6px}
+#demo svg,.tk svg{width:100%;height:auto;display:block}
+.svgwrap{overflow-x:auto}.svgwrap svg{min-width:620px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+.ctrl select{padding:7px 8px;border:1.5px solid #90a4ae;border-radius:4px;font:500 15px var(--body)}
+.stack{display:flex;flex-direction:column;gap:2px;max-width:560px;margin:8px 0}
+.stack div{padding:5px 10px;border-radius:3px;font:13px var(--mono);border:1px solid rgba(0,0,0,.12)}
+.stack b{font-family:var(--body)}
+.dtext{background:var(--soft);border-radius:4px;padding:10px 14px;font-size:15.5px;margin-top:8px;min-height:3em}
+.vt{border-collapse:collapse;font-size:14.5px;margin:8px 0;min-width:min(100%,520px)}
+.vt th,.vt td{border:1px solid #cfd8dc;padding:5px 9px;text-align:left}
+.vt th{background:var(--soft);font:600 13.5px var(--ui)}
+.vt td.m{font-family:var(--mono)}
+.tk{border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:0 0 16px}
+.tk h3{margin:0 0 6px;font:600 17px var(--ui)}
+.tk .code{font:600 13px var(--mono);color:var(--mute);float:right}
+.tk ol{margin:6px 0;padding-left:22px}.tk li{margin:9px 0}
+.tk input{padding:5px 7px;border:1.5px solid #90a4ae;border-radius:4px;font:500 15px var(--mono);width:10em;margin-left:6px}
+.tk .ok{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok)}.tk .no{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
+.lv{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:6px}
+.lv button{padding:4px 11px;border-radius:14px;border:1.5px solid #90a4ae;background:#fff;cursor:pointer;font:600 13.5px var(--ui)}
+.lv button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tk .res{font-weight:600;margin:6px 0}
+.tk .sol{display:none;background:var(--soft);border-radius:4px;padding:8px 12px;margin-top:8px;font-size:15px}
+.tk .sol.open{display:block}
+.tk .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.given{font-size:15px;background:#fffde7;border-left:4px solid #fbc02d;padding:6px 10px;margin:6px 0}
+@media print{.noprint,.genbar,.jumps{display:none}.tk{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main class="vmain">
+<h1>VXLAN</h1>
+<p class="sub">VXLAN (Virtual Extensible LAN) spannt ein Layer-2-Netz über ein geroutetes Layer-3-Netz: Ethernet-Frames werden in UDP-Pakete eingepackt und quer durchs Rechenzentrum geschickt. So hängen zwei Server im selben „VLAN“, obwohl dazwischen nur Router stehen.</p>
+<nav class="jumps" aria-label="Abschnitte"><a href="#warum">Warum VXLAN?</a><a href="#begriffe">Begriffe</a><a href="#paket">Das VXLAN-Paket</a><a href="#animation">▶ Animation</a><a href="#bum">Broadcasts und Lernen</a><a href="#config">Konfiguration</a><a href="#regeln">Regelwerk</a><a href="#uebungen">Übungen</a><a href="#generator">🎲 Zufallsgenerator</a></nav>
+
+<h2 class="part" id="warum">Warum VXLAN?</h2>
+<div class="mgrid">
+ <div class="card"><h3>Zu wenige VLANs</h3><p>Die VLAN-ID hat nur 12 Bit: höchstens <b>4094 VLANs</b>. Ein großes Rechenzentrum mit vielen Kunden braucht mehr. Die <b>VNI</b> hat 24 Bit: über <b>16 Millionen</b> Segmente.</p></div>
+ <div class="card"><h3>Layer 2 über Layer 3</h3><p>Moderne Rechenzentren sind <b>geroutet</b> (Leaf-Spine): kein Spanning Tree, alle Leitungen aktiv, ECMP. Trotzdem sollen virtuelle Maschinen im selben Subnetz bleiben – auch wenn sie auf einen anderen Server wandern.</p></div>
+ <div class="card"><h3>Kein Spanning Tree nötig</h3><p>Zwischen den Switches wird geroutet. Es gibt keine blockierten Ports und keine Layer-2-Schleifen im Kern. Fällt ein Spine aus, nimmt das Routing einfach den anderen Weg.</p></div>
+</div>
+
+<h2 class="part" id="begriffe">Begriffe</h2>
+<div class="mgrid">
+ <div class="card"><h3><span class="term">VNI</span> VXLAN Network Identifier</h3><p>Die Nummer des Layer-2-Segments, 24 Bit (1 – 16 777 215). Entspricht der VLAN-ID – aber <b>netzweit gültig</b>. Jeder Leaf ordnet ein lokales VLAN einer VNI zu, z. B. VLAN 10 → VNI 10010.</p></div>
+ <div class="card"><h3><span class="term">VTEP</span> VXLAN Tunnel Endpoint</h3><p>Das Gerät, das Frames <b>einpackt</b> (Encapsulation) und <b>auspackt</b> (Decapsulation) – meist der Leaf-Switch. Seine Adresse ist die IP einer <b>Loopback</b>, z. B. 10.1.1.1. Bei Cisco heißt die Schnittstelle <code>interface nve1</code> (Network Virtualization Edge).</p></div>
+ <div class="card"><h3><span class="term">Underlay</span> und <span class="term">Overlay</span></h3><p><b>Underlay</b> = das geroutete IP-Netz zwischen den VTEPs (z. B. OSPF zwischen Leafs und Spines). <b>Overlay</b> = die virtuellen Layer-2-Netze (VNIs), die darüber getunnelt werden.</p></div>
+ <div class="card"><h3><span class="term">Leaf</span> und <span class="term">Spine</span></h3><p>Server hängen an <b>Leafs</b>. Jeder Leaf ist mit jedem <b>Spine</b> verbunden. Die Spines leiten nur IP-Pakete weiter – sie wissen nichts von VNIs.</p></div>
+</div>
+
+<h2 class="part" id="paket">Das VXLAN-Paket</h2>
+<div class="card">
+ <p class="hint" style="margin-top:0">Tippe ein Feld an. Der ursprüngliche Frame (rechts) bleibt unverändert – davor kommen 50 Byte neue Header.</p>
+ <div class="hdr" id="hdr" role="group" aria-label="Felder eines VXLAN-Pakets"></div>
+ <div class="brace">◀──────── 50 Byte Overhead ────────▶ ◀──── ursprünglicher Ethernet-Frame ────▶</div>
+ <div class="fexp" id="hdrx" aria-live="polite"></div>
+ <p style="margin:12px 0 0"><b>MTU beachten:</b> Ein voller Frame mit 1500 Byte IP-Paket wird durch VXLAN 1550 Byte groß (IP-Sicht). Im Underlay muss die MTU daher mindestens <b>1550</b> sein – in der Praxis stellt man meist <b>9216</b> (Jumbo-Frames) ein.</p>
+</div>
+
+<h2 class="part" id="animation">▶ Animation</h2>
+<div class="card" id="demo">
+ <div class="ctrl"><label>Was soll passieren? <select id="dMode"><option value="u">PC A schickt an PC B (Unicast)</option><option value="b">PC A schickt einen ARP-Broadcast</option></select></label>
+ <button class="btn ghost" id="dPrev" type="button">◀ Zurück</button><button class="btn" id="dNext" type="button">Weiter ▶</button><button class="btn ghost" id="dPlay" type="button">▶ Abspielen</button></div>
+ <div class="svgwrap" id="dSvg"></div>
+ <div class="dtext" id="dText" aria-live="polite"></div>
+ <div class="stack" id="dStack"></div>
+</div>
+
+<h2 class="part" id="bum">Broadcasts und Lernen</h2>
+<div class="mgrid">
+ <div class="card"><h3>BUM-Verkehr</h3><p><b>B</b>roadcast, <b>U</b>nknown Unicast und <b>M</b>ulticast muss an <b>alle VTEPs</b> gehen, die dieselbe VNI haben. Zwei Möglichkeiten:</p><ul>
+  <li><b>Multicast im Underlay:</b> jede VNI bekommt eine Multicast-Gruppe (z. B. 239.1.1.10), der VTEP schickt eine Kopie an die Gruppe.</li>
+  <li><b>Ingress Replication</b> (Head-End Replication): der VTEP schickt <b>eine Unicast-Kopie an jeden</b> anderen VTEP mit dieser VNI. Kein Multicast nötig.</li></ul></div>
+ <div class="card"><h3>Flood and Learn</h3><p>Ohne Control Plane lernt ein VTEP wie ein normaler Switch: Kommt ein ausgepackter Frame von MAC X aus dem Tunnel von VTEP 10.1.1.3, merkt er sich <b>„MAC X liegt hinter 10.1.1.3“</b>. Unbekannte Ziele werden geflutet.</p></div>
+ <div class="card"><h3>BGP EVPN</h3><p>In größeren Netzen verteilen die VTEPs ihre MAC- und IP-Adressen per <b>BGP EVPN</b> (Control Plane). Dann muss kaum noch geflutet werden – jeder VTEP weiß vorher, wo welche MAC liegt. Das ist heute der Standard im Rechenzentrum.</p></div>
+</div>
+
+<h2 class="part" id="config">Konfiguration (Cisco Nexus)</h2>
+<div class="mgrid">
+ <div class="card"><h3>Leaf1 – VXLAN mit Ingress Replication</h3>
+<pre class="cli">feature nv overlay
+feature vn-segment-vlan-based
+
+vlan 10
+  vn-segment 10010           <span style="color:#90a4ae">! VLAN 10 = VNI 10010</span>
+
+interface loopback0
+  ip address 10.1.1.1/32     <span style="color:#90a4ae">! VTEP-Adresse</span>
+
+interface nve1
+  no shutdown
+  source-interface loopback0
+  member vni 10010
+    ingress-replication protocol static
+      peer-ip 10.1.1.2
+      peer-ip 10.1.1.3</pre>
+ <p class="hint">Mit Multicast statt Ingress Replication: <code>member vni 10010 mcast-group 239.1.1.10</code>. Die Loopbacks müssen im Underlay (z. B. per OSPF) erreichbar sein.</p></div>
+ <div class="card"><h3>Kontrolle</h3>
+<pre class="cli">Leaf1# show nve vni
+Interface VNI      Multicast-group   State Mode Type [BD]
+--------- -------- ----------------- ----- ---- ---------
+nve1      10010    UnicastStatic     Up    DP   L2 [10]
+
+Leaf1# show nve peers
+Interface Peer-IP          State LearnType Uptime
+--------- ---------------  ----- --------- --------
+nve1      10.1.1.2         Up    DP        00:12:41
+nve1      10.1.1.3         Up    DP        00:12:39</pre>
+ <p class="hint"><b>DP</b> = Data Plane (Flood and Learn), <b>CP</b> = Control Plane (BGP EVPN).</p></div>
+</div>
+
+<h2 class="part" id="regeln">Regelwerk</h2>
+<div class="rules">
+ <div class="card"><h3>Einpacken am Quell-Leaf</h3><ul>
+  <li>Port → <b>VLAN</b> → <b>VNI</b> (laut <code>vn-segment</code> des Quell-Leafs).</li>
+  <li>Ziel-MAC nachschlagen → zu welchem <b>VTEP</b> gehört sie?</li>
+  <li><b>Äußere Quell-IP</b> = eigene Loopback, <b>äußere Ziel-IP</b> = Loopback des Ziel-Leafs.</li>
+  <li>UDP-Zielport <b>4789</b>.</li></ul></div>
+ <div class="card"><h3>Im Underlay</h3><ul>
+  <li>Spines sehen nur das äußere IP-Paket und routen nach der äußeren Ziel-IP.</li>
+  <li>Die inneren MAC-Adressen, VLANs und die VNI interessieren sie nicht.</li></ul></div>
+ <div class="card"><h3>Auspacken am Ziel-Leaf</h3><ul>
+  <li>VNI aus dem VXLAN-Header → <b>lokales VLAN</b> laut eigenem <code>vn-segment</code>.</li>
+  <li>Das VLAN kann auf jedem Leaf eine <b>andere Nummer</b> haben – entscheidend ist die gleiche VNI.</li>
+  <li>Dann normales Switching zum Ziel-Port.</li></ul></div>
+ <div class="card"><h3>Broadcast (BUM)</h3><ul>
+  <li>Geht an <b>alle anderen VTEPs, auf denen diese VNI konfiguriert ist</b> – auch wenn dort gerade kein PC hängt.</li>
+  <li>Leafs ohne diese VNI bekommen nichts.</li>
+  <li>Underlay-MTU ≥ IP-MTU der Hosts + <b>50 Byte</b>.</li></ul></div>
+</div>
+
+<h2 class="part" id="uebungen">Übungen</h2>
+<p class="sub">Die MAC-Adresse des Ziel-PCs ist überall schon gelernt. Trag die Antworten ein und klicke auf „Prüfen“.</p>
+<div id="tasks"></div>
+
+<h2 class="part" id="generator">🎲 Zufallsgenerator</h2>
+<p class="sub">Jede Aufgabe hat eine Nummer. Mit der Nummer bekommt jede Schülerin und jeder Schüler genau dasselbe Netz.</p>
+<div class="genbar"><label for="glvl">Stufe</label><select id="glvl"><option value="L">Leicht (2 Leafs)</option><option value="M" selected>Mittel (3 Leafs, Broadcast)</option><option value="S">Schwer (4 Leafs, verschiedene VLANs, MTU)</option></select>
+<button class="btn" id="gnew" type="button">Neue Aufgabe</button><label for="gcode">Nummer</label><input id="gcode" size="8" placeholder="M-123" autocomplete="off"><button class="btn ghost" id="gload" type="button">Laden</button><span id="gmsg" class="err"></span></div>
+<div id="gout"></div>
+</main>
+<script>
+(function (G) {
+'use strict';
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pick(r, a) { return a[Math.floor(r() * a.length)]; }
+function shuffle(r, a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+var OVER = 50;
+var HX = {A: 'a', B: 'b', C: 'c', D: 'd', E: 'e', F: 'f', G: '1', H: '2'};
+function macOf(x) { var c = HX[x]; return '0050.56' + c + c + '.' + c + c + c + c; } // äußeres Ethernet 14 + IP 20 + UDP 8 + VXLAN 8
+function makeTask(seed, lvl) {
+  lvl = String(lvl).toUpperCase(); seed = +seed;
+  if (!(seed >= 1) || lvl.length !== 1 || 'LMS'.indexOf(lvl) < 0) return null;
+  var r = mulberry32((seed * 2654435761 + 'LMS'.indexOf(lvl) * 97) >>> 0);
+  var n = lvl === 'L' ? 2 : lvl === 'M' ? 3 : 4, nseg = lvl === 'L' ? 2 : 3;
+  var base = pick(r, ['10.1.1.', '10.255.0.', '172.16.0.', '192.168.255.']), off = pick(r, [0, 10, 100]);
+  var vlans = shuffle(r, [10, 20, 30, 40, 50, 60, 99, 100]).slice(0, nseg).sort(function (a, b) { return a - b; });
+  var vscheme = pick(r, ['10000', '5000', '1000']);
+  var segs = vlans.map(function (v, i) { return {vni: vscheme === '10000' ? 10000 + v : vscheme === '5000' ? 5000 + v : 1000 * (i + 1) + v, vlan: v}; });
+  var leaves = [];
+  for (var i = 0; i < n; i++) leaves.push({name: 'Leaf' + (i + 1), lo: base + (off + i + 1), map: {}});
+  // Welche VNIs auf welchem Leaf konfiguriert sind: jedes Segment auf mind. 2 Leafs
+  segs.forEach(function (s, k) {
+    var on = shuffle(r, leaves.map(function (_, i) { return i; })).slice(0, k === 0 ? n : 2 + Math.floor(r() * (n - 1)));
+    on.forEach(function (i) {
+      var v = s.vlan;
+      if (lvl === 'S' && r() < 0.45) v = pick(r, [110, 120, 130, 200, 210, 300].filter(function (x) { return !Object.keys(leaves[i].map).some(function (q) { return leaves[i].map[q] === x; }); }));
+      leaves[i].map[s.vni] = v;
+    });
+  });
+  // Hosts: ein bis zwei pro Leaf
+  var hosts = [], letters = 'ABCDEFGH', hid = 0;
+  leaves.forEach(function (L, i) {
+    var vnis = shuffle(r, Object.keys(L.map).map(Number)), k = Math.min(vnis.length, n === 4 ? 1 + (r() < .5 ? 1 : 0) : 1 + (r() < .6 ? 1 : 0));
+    for (var j = 0; j < k; j++) { var x = letters[hid++]; hosts.push({name: 'PC ' + x, leaf: i, vni: vnis[j], vlan: L.map[vnis[j]], mac: macOf(x), ip: '192.168.' + (Math.floor(vnis[j] % 1000) % 250) + '.' + (10 + hid)}); }
+  });
+  // Paar A -> B: gleiches Segment, verschiedene Leafs
+  var pairs = [];
+  hosts.forEach(function (a) { hosts.forEach(function (b) { if (a !== b && a.vni === b.vni && a.leaf !== b.leaf) pairs.push([a, b]); }); });
+  if (!pairs.length) return makeTask(seed + 100000, lvl) && Object.assign(makeTask(seed + 100000, lvl), {code: lvl + '-' + seed, seed: seed});
+  var p = pick(r, pairs), A = p[0], B = p[1];
+  var T = {code: lvl + '-' + seed, level: lvl, seed: seed, leaves: leaves, hosts: hosts, segs: segs, src: hosts.indexOf(A), dst: hosts.indexOf(B)};
+  T.ans = {vni: A.vni, osrc: leaves[A.leaf].lo, odst: leaves[B.leaf].lo, port: 4789};
+  if (lvl !== 'L') T.ans.bum = leaves.map(function (L, i) { return i; }).filter(function (i) { return i !== A.leaf && leaves[i].map[A.vni] !== undefined; });
+  if (lvl === 'S') { T.ans.evlan = leaves[B.leaf].map[A.vni]; T.mtu = pick(r, [1500, 1500, 1400, 9000, 4000]); T.ans.umtu = T.mtu + OVER; }
+  return T;
+}
+G.VX = {makeTask: makeTask, OVER: OVER};
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function(){
+'use strict';
+var V=window.VX,$=function(i){return document.getElementById(i);},reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ---------- Header ---------- */
+var HF=[['Äußeres Ethernet','14 Byte','h-oe','MAC-Adressen für den <b>nächsten Hop im Underlay</b> (z. B. Leaf1 → Spine). Wird bei jedem Router neu geschrieben, wie bei jedem gerouteten Paket.'],
+ ['Äußeres IP','20 Byte','h-oi','<b>Quell-IP = VTEP des Absenders</b> (Loopback des Quell-Leafs), <b>Ziel-IP = VTEP des Empfängers</b>. Danach routen die Spines.'],
+ ['UDP','8 Byte','h-ou','Ziel-Port <b>4789</b> (VXLAN). Der Quell-Port wird aus einem Hash über den inneren Frame berechnet – so verteilen die Router die Pakete per ECMP auf alle Wege.'],
+ ['VXLAN','8 Byte','h-vx','Flags (I-Bit = „VNI gültig“) und die <b>VNI mit 24 Bit</b>. Der Rest ist reserviert.'],
+ ['Inneres Ethernet','14 Byte','h-ie','Der <b>originale Frame-Kopf</b>: Ziel- und Quell-MAC der PCs, EtherType. Das 802.1Q-Tag wird entfernt – die VNI ersetzt das VLAN.'],
+ ['Nutzdaten','bis 1500 Byte','h-pl','Das originale IP-Paket des PCs, unverändert.']],hsel=3;
+function hshow(){$('hdr').innerHTML=HF.map(function(f,i){return'<button type="button" class="'+f[2]+'" data-hi="'+i+'" aria-pressed="'+(i===hsel)+'" style="flex:'+(i===5?3:1)+'">'+f[0]+'<small>'+f[1]+'</small></button>';}).join('');$('hdrx').innerHTML='<b>'+HF[hsel][0]+'</b> ('+HF[hsel][1]+'): '+HF[hsel][3];}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-hi]');if(b){hsel=+b.dataset.hi;hshow();}});hshow();
+
+/* ---------- Topologie zeichnen ---------- */
+function layout(T){var n=T.leaves.length,W=900,P={};
+  P.sp=[{x:W/2-150,y:46},{x:W/2+150,y:46}];
+  P.lf=T.leaves.map(function(_,i){return{x:W*(i+0.5)/n,y:176};});
+  var per={};T.hosts.forEach(function(h){(per[h.leaf]=per[h.leaf]||[]).push(h);});
+  P.h=T.hosts.map(function(h){var a=per[h.leaf],k=a.indexOf(h),cx=P.lf[h.leaf].x,sp=Math.min(150,W/n*0.5);return{x:cx+(a.length===1?0:(k-0.5)*sp),y:318};});
+  return P;}
+function draw(T,o){o=o||{};var P=layout(T),h='<svg viewBox="0 0 900 380" role="img" aria-label="Leaf-Spine-Netz mit VXLAN">';
+  h+='<rect x="8" y="10" width="884" height="96" rx="6" fill="#e3f2fd" opacity=".55"/><text x="18" y="28" font-size="12" fill="#1565c0" font-weight="700">Underlay (geroutet)</text>';
+  P.lf.forEach(function(l){P.sp.forEach(function(s){h+='<line x1="'+l.x+'" y1="'+(l.y-20)+'" x2="'+s.x+'" y2="'+(s.y+18)+'" stroke="#90a4ae" stroke-width="2"/>';});});
+  T.hosts.forEach(function(x,i){var p=P.h[i],l=P.lf[x.leaf];h+='<line x1="'+l.x+'" y1="'+(l.y+22)+'" x2="'+p.x+'" y2="'+(p.y-18)+'" stroke="#b0bec5" stroke-width="2"/>';});
+  P.sp.forEach(function(s,i){h+='<rect x="'+(s.x-55)+'" y="'+(s.y-18)+'" width="110" height="36" rx="5" fill="#455a64"/><text x="'+s.x+'" y="'+(s.y+5)+'" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">Spine'+(i+1)+'</text>';});
+  T.leaves.forEach(function(L,i){var p=P.lf[i],hl=o.hlLeaf&&o.hlLeaf.indexOf(i)>=0;h+='<rect x="'+(p.x-78)+'" y="'+(p.y-22)+'" width="156" height="44" rx="5" fill="'+(hl?'#fff3e0':'#fff')+'" stroke="'+(hl?'#e65100':'#1c2b33')+'" stroke-width="2"/><text x="'+p.x+'" y="'+(p.y-4)+'" font-size="14" font-weight="700" fill="#1c2b33" text-anchor="middle">'+L.name+'</text><text x="'+p.x+'" y="'+(p.y+13)+'" font-size="12" fill="#1565c0" text-anchor="middle" font-family="monospace">VTEP '+L.lo+'</text>';});
+  var hw=T.leaves.length>3?52:62;T.hosts.forEach(function(x,i){var p=P.h[i],me=o.src===i||o.dst===i;h+='<rect x="'+(p.x-hw)+'" y="'+(p.y-18)+'" width="'+2*hw+'" height="54" rx="4" fill="'+(me?'#e8f5e9':'#fafafa')+'" stroke="'+(me?'#2e7d32':'#90a4ae')+'" stroke-width="'+(me?2:1.2)+'"/><text x="'+p.x+'" y="'+(p.y-1)+'" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1c2b33">'+x.name+'</text><text x="'+p.x+'" y="'+(p.y+14)+'" font-size="11.5" text-anchor="middle" fill="#546e7a">VLAN '+x.vlan+'</text><text x="'+p.x+'" y="'+(p.y+28)+'" font-size="11" text-anchor="middle" fill="#546e7a" font-family="monospace">'+x.mac+'</text>';});
+  return h+'<g class="pk"></g></svg>';}
+function vtTable(T){return'<table class="vt"><tr><th>Leaf</th><th>Loopback0 (VTEP)</th><th>VLAN → VNI (vn-segment)</th></tr>'+T.leaves.map(function(L){return'<tr><td>'+L.name+'</td><td class="m">'+L.lo+'</td><td class="m">'+Object.keys(L.map).map(Number).sort(function(a,b){return a-b;}).map(function(v){return'VLAN '+L.map[v]+' → '+v;}).join(' · ')+'</td></tr>';}).join('')+'</table>';}
+
+/* ---------- Animation ---------- */
+var D={leaves:[{name:'Leaf1',lo:'10.1.1.1',map:{10010:10,10020:20}},{name:'Leaf2',lo:'10.1.1.2',map:{10010:10,10020:20}},{name:'Leaf3',lo:'10.1.1.3',map:{10010:10}}],
+ hosts:[{name:'PC A',leaf:0,vlan:10,vni:10010,mac:'0050.56aa.aaaa'},{name:'PC C',leaf:1,vlan:20,vni:10020,mac:'0050.56cc.cccc'},{name:'PC B',leaf:2,vlan:10,vni:10010,mac:'0050.56bb.bbbb'}]};
+var DP=layout(D),pos={A:DP.h[0],C:DP.h[1],B:DP.h[2],L1:DP.lf[0],L2:DP.lf[1],L3:DP.lf[2],S1:DP.sp[0],S2:DP.sp[1]};
+function st(rows){return rows.map(function(r){return'<div class="'+r[0]+'"><b>'+r[1]+':</b> '+r[2]+'</div>';}).join('');}
+var IN=['h-ie','Innerer Frame','Ziel-MAC 0050.56bb.bbbb · Quell-MAC 0050.56aa.aaaa'],INB=['h-ie','Innerer Frame','Ziel-MAC ffff.ffff.ffff (ARP: Wer hat 192.168.10.12?) · Quell-MAC 0050.56aa.aaaa'];
+function outer(dst,ex){return[['h-oe','Äußeres Ethernet',ex],['h-oi','Äußeres IP','Quelle 10.1.1.1 → Ziel '+dst],['h-ou','UDP','Ziel-Port 4789'],['h-vx','VXLAN','VNI 10010']];}
+var STEPS={u:[
+ {seg:[['A','L1']],t:'PC A schickt einen ganz normalen Ethernet-Frame an PC B. Er weiß nichts von VXLAN – für ihn ist PC B im selben LAN.',s:[IN]},
+ {seg:[],hl:[0],t:'<b>Leaf1 packt ein:</b> Der Frame kommt in VLAN 10 an → laut <code>vn-segment</code> ist das <b>VNI 10010</b>. Die Ziel-MAC von PC B ist hinter VTEP <b>10.1.1.3</b> gelernt. Also: VXLAN-, UDP- und IP-Header davor.',s:outer('10.1.1.3','Leaf1 → Spine').concat([IN])},
+ {seg:[['L1','S1']],t:'Im Underlay wird ganz normal <b>geroutet</b> – nach der äußeren Ziel-IP 10.1.1.3. Ob Spine1 oder Spine2, entscheidet ECMP anhand des UDP-Quellports.',s:outer('10.1.1.3','Leaf1 → Spine1').concat([IN])},
+ {seg:[['S1','L3']],t:'Spine1 sieht nur ein IP-Paket an 10.1.1.3 und schickt es zu Leaf3. VNI und innere MACs interessieren ihn nicht.',s:outer('10.1.1.3','Spine1 → Leaf3').concat([IN])},
+ {seg:[],hl:[2],t:'<b>Leaf3 packt aus:</b> UDP-Port 4789 → VXLAN. VNI 10010 gehört bei Leaf3 zu <b>VLAN 10</b>. Außerdem lernt er: MAC von PC A liegt hinter VTEP 10.1.1.1.',s:[IN]},
+ {seg:[['L3','B']],t:'Leaf3 schickt den originalen Frame an PC B – genau so, wie PC A ihn gesendet hat. ✓',s:[IN]}],
+ b:[
+ {seg:[['A','L1']],t:'PC A sucht per ARP die MAC von PC B und schickt einen <b>Broadcast</b>.',s:[INB]},
+ {seg:[],hl:[0],t:'<b>Leaf1:</b> Broadcast in VNI 10010 = BUM-Verkehr. Mit <b>Ingress Replication</b> macht er eine Kopie für <b>jeden anderen VTEP mit VNI 10010</b>: Leaf2 (10.1.1.2) und Leaf3 (10.1.1.3).',s:outer('10.1.1.2 bzw. 10.1.1.3','Leaf1 → Spine').concat([INB])},
+ {seg:[['L1','S1'],['L1','S2']],t:'Zwei Unicast-Pakete gehen ins Underlay – eines an 10.1.1.2, eines an 10.1.1.3.',s:outer('10.1.1.2 bzw. 10.1.1.3','Leaf1 → Spine').concat([INB])},
+ {seg:[['S1','L2'],['S2','L3']],t:'Die Spines routen jedes Paket zu seinem Ziel-Leaf.',s:outer('10.1.1.2 bzw. 10.1.1.3','Spine → Leaf').concat([INB])},
+ {seg:[],hl:[1,2],t:'Leaf2 und Leaf3 packen aus und legen den Broadcast in ihr <b>VLAN 10</b>. Bei Leaf2 hängt in VLAN 10 gerade kein PC – PC C ist in VLAN 20 (VNI 10020) und bekommt den Broadcast <b>nicht</b>.',s:[INB]},
+ {seg:[['L3','B']],t:'PC B bekommt den ARP-Broadcast und antwortet mit einem Unicast – der geht dann direkt per Tunnel von Leaf3 an Leaf1. ✓',s:[INB]}]};
+var di=0,anim=null,playing=null;
+function dRender(k){var S=STEPS[$('dMode').value],s=S[di];$('dSvg').innerHTML=draw(D,{src:0,dst:2,hlLeaf:s.hl});$('dText').innerHTML='<b>Schritt '+(di+1)+' von '+S.length+':</b> '+s.t;$('dStack').innerHTML=st(s.s);
+  $('dPrev').disabled=di===0;$('dNext').disabled=di===S.length-1;
+  var g=$('dSvg').querySelector('.pk');if(!s.seg.length||!k)return;
+  if(reduce){s.seg.forEach(function(q){var b=pos[q[1]];g.insertAdjacentHTML('beforeend','<circle cx="'+b.x+'" cy="'+b.y+'" r="9" fill="#e65100"/>');});return;}
+  var dots=s.seg.map(function(){var c=document.createElementNS('http://www.w3.org/2000/svg','g');c.innerHTML='<rect x="-13" y="-9" width="26" height="18" rx="3" fill="#e65100"/><path d="M-13 -9l13 10 13 -10" fill="none" stroke="#fff" stroke-width="1.6"/>';g.appendChild(c);return c;}),t0=null;
+  cancelAnimationFrame(anim);(function f(ts){if(t0===null)t0=ts;var u=Math.min(1,(ts-t0)/1100);s.seg.forEach(function(q,j){var a=pos[q[0]],b=pos[q[1]];dots[j].setAttribute('transform','translate('+(a.x+(b.x-a.x)*u)+' '+(a.y+(b.y-a.y)*u)+')');});if(u<1)anim=requestAnimationFrame(f);})(performance.now());}
+$('dNext').onclick=function(){stop();if(di<STEPS[$('dMode').value].length-1){di++;dRender(1);}};
+$('dPrev').onclick=function(){stop();if(di>0){di--;dRender(1);}};
+$('dMode').onchange=function(){stop();di=0;dRender(1);};
+function stop(){clearInterval(playing);playing=null;$('dPlay').textContent='▶ Abspielen';}
+$('dPlay').onclick=function(){if(playing){stop();return;}di=0;dRender(1);$('dPlay').textContent='⏸ Stopp';playing=setInterval(function(){if(di>=STEPS[$('dMode').value].length-1){stop();return;}di++;dRender(1);},2600);};
+dRender(0);
+
+/* ---------- Aufgaben ---------- */
+var REG={};
+function taskHTML(T,id){var A=T.hosts[T.src],B=T.hosts[T.dst],L=T.level,h='<div class="tk" id="'+id+'"><span class="code">Nr. '+T.code+'</span><h3>'+(L==='L'?'VXLAN zwischen zwei Leafs':L==='M'?'Drei Leafs mit Broadcast':'Vier Leafs, verschiedene VLANs')+'</h3>';
+  h+='<div class="svgwrap">'+draw(T,{src:T.src,dst:T.dst})+'</div>'+vtTable(T);
+  h+='<div class="given">'+A.name+' (an '+T.leaves[A.leaf].name+', VLAN '+A.vlan+') schickt einen Frame an '+B.name+' (MAC '+B.mac+').'+(T.mtu?' Die Hosts verwenden eine IP-MTU von <b>'+T.mtu+' Byte</b>.':'')+'</div><ol>';
+  h+='<li>Welche <b>VNI</b> steht im VXLAN-Header?<input data-q="vni" inputmode="numeric"></li>';
+  h+='<li>Äußere <b>Quell-IP</b>:<input data-q="osrc" inputmode="decimal"></li>';
+  h+='<li>Äußere <b>Ziel-IP</b>:<input data-q="odst" inputmode="decimal"></li>';
+  if(L==='L')h+='<li><b>UDP-Zielport</b>:<input data-q="port" inputmode="numeric"></li>';
+  if(L==='S')h+='<li>In welches <b>VLAN</b> legt '+T.leaves[B.leaf].name+' den Frame nach dem Auspacken?<input data-q="evlan" inputmode="numeric"></li>';
+  if(L!=='L')h+='<li>'+A.name+' schickt einen <b>ARP-Broadcast</b>. An welche Leafs schickt '+T.leaves[A.leaf].name+' eine Kopie (Ingress Replication)? <span class="lv" data-q="bum">'+T.leaves.map(function(x,i){return i===A.leaf?'':'<button type="button" data-lf="'+i+'" aria-pressed="false">'+x.name+'</button>';}).join('')+'</span></li>';
+  if(L==='S')h+='<li>Wie groß muss die <b>MTU im Underlay</b> mindestens sein?<input data-q="umtu" inputmode="numeric"> Byte</li>';
+  h+='</ol><div class="row noprint"><button class="btn" type="button" data-chk="'+id+'">Prüfen</button><button class="btn ghost" type="button" data-sol="'+id+'">Lösung</button></div><div class="res"></div><div class="sol">'+solHTML(T)+'</div></div>';return h;}
+function solHTML(T){var A=T.hosts[T.src],B=T.hosts[T.dst],LA=T.leaves[A.leaf],LB=T.leaves[B.leaf],a=T.ans,o=[];
+  o.push('VNI <b>'+a.vni+'</b> – bei '+LA.name+' ist VLAN '+A.vlan+' → VNI '+a.vni+'.');
+  o.push('Äußere Quell-IP <b>'+a.osrc+'</b> – VTEP-Adresse von '+LA.name+'.');
+  o.push('Äußere Ziel-IP <b>'+a.odst+'</b> – '+B.name+' hängt an '+LB.name+'.');
+  if(T.level==='L')o.push('UDP-Zielport <b>4789</b> (VXLAN).');
+  if(T.level==='S')o.push('VLAN <b>'+a.evlan+'</b> – bei '+LB.name+' gehört VNI '+a.vni+' zu VLAN '+a.evlan+(a.evlan!==A.vlan?' (anderes VLAN als bei '+LA.name+' – egal, die VNI zählt).':'.'));
+  if(a.bum)o.push('Kopien an <b>'+(a.bum.length?a.bum.map(function(i){return T.leaves[i].name;}).join(', '):'keinen')+'</b> – alle anderen Leafs mit VNI '+a.vni+'.'+(T.leaves.some(function(L,i){return i!==A.leaf&&L.map[a.vni]===undefined;})?' '+T.leaves.filter(function(L,i){return i!==A.leaf&&L.map[a.vni]===undefined;}).map(function(L){return L.name;}).join(', ')+' hat diese VNI nicht.':''));
+  if(T.level==='S')o.push('MTU <b>'+a.umtu+'</b> = '+T.mtu+' + 14 (inneres Ethernet) + 8 (VXLAN) + 8 (UDP) + 20 (äußeres IP).');
+  return'<ol style="margin:0">'+o.map(function(x){return'<li>'+x+'</li>';}).join('')+'</ol>';}
+function check(T,box){var good=0,all=0;box.querySelectorAll('[data-q]').forEach(function(el){var q=el.getAttribute('data-q'),ok;all++;
+  if(q==='bum'){var sel=[].slice.call(el.querySelectorAll('button[aria-pressed="true"]')).map(function(b){return+b.dataset.lf;}).sort();ok=JSON.stringify(sel)===JSON.stringify(T.ans.bum.slice().sort());}
+  else ok=String(el.value).trim().replace(/\s/g,'')===String(T.ans[q]);
+  el.classList.toggle('ok',ok);el.classList.toggle('no',!ok);if(ok)good++;});
+  box.querySelector('.res').innerHTML=good===all?'<span style="color:var(--ok)">✓ Alles richtig!</span>':'<span style="color:var(--bad)">'+good+' von '+all+' richtig.</span>';}
+function mount(host,T,id){REG[id]=T;host.insertAdjacentHTML('beforeend',taskHTML(T,id));}
+document.addEventListener('click',function(e){var lf=e.target.closest&&e.target.closest('[data-lf]');if(lf){lf.setAttribute('aria-pressed',lf.getAttribute('aria-pressed')==='true'?'false':'true');return;}
+  var b=e.target.closest&&e.target.closest('[data-chk],[data-sol]');if(!b)return;var id=b.getAttribute('data-chk')||b.getAttribute('data-sol'),box=$(id);
+  if(b.hasAttribute('data-chk'))check(REG[id],box);else box.querySelector('.sol').classList.toggle('open');});
+['L-3','L-17','M-5','M-12','M-40','S-8','S-21','S-33'].forEach(function(c,i){var p=c.split('-');mount($('tasks'),V.makeTask(+p[1],p[0]),'t'+i);});
+var gn=0;
+function gshow(T){$('gout').innerHTML='';$('gmsg').textContent='';$('gcode').value=T.code;mount($('gout'),T,'g'+(gn++));}
+$('gnew').onclick=function(){gshow(V.makeTask(1+Math.floor(Math.random()*9999),$('glvl').value));};
+$('glvl').onchange=$('gnew').onclick;
+$('gload').onclick=function(){var m=/^\s*([LMS])\s*-\s*(\d{1,6})\s*$/i.exec($('gcode').value);if(!m){$('gmsg').textContent='Nummer im Format M-123 eingeben.';return;}$('glvl').value=m[1].toUpperCase();gshow(V.makeTask(+m[2],m[1]));};
+$('gcode').onkeydown=function(e){if(e.key==='Enter')$('gload').click();};
+$('gnew').onclick();
+})();
+</script>
+</body>
+</html>
